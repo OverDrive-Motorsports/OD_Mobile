@@ -42,6 +42,7 @@ import '../../widgets/telemetry/weather.dart';
 import 'grid/grid_board.dart';
 import 'grid/grid_item.dart';
 import '../../domain/championship/driver.dart';
+import '../../widgets/telemetry/telemetry_playback_controller.dart';
 
 // ─── Widget catalogue ─────────────────────────────────────────────────────────
 
@@ -83,8 +84,14 @@ Widget _buildWidget(_WidgetType type, {
         sessionId:sessionId,
         drivers: drivers,
       ),
-      _WidgetType.gearRpm => const GearRpm(),
-      _WidgetType.throttleBrake => const ThrottleBrake(),
+      _WidgetType.gearRpm => GearRpm(
+        sessionId:sessionId,
+        drivers:drivers,
+      ),
+      _WidgetType.throttleBrake => ThrottleBrake(
+        sessionId: sessionId,
+        drivers: drivers,
+      ),
       _WidgetType.lapDelta => const LapDelta(),
       _WidgetType.drsErs => const DrsErs(),
       _WidgetType.gForce => const GForce(),
@@ -119,16 +126,25 @@ class TelemetryPage extends StatelessWidget {
     final String? sessionId;
     final List<Driver> drivers;
 
+    
     @override
     Widget build(BuildContext context) {
-        return ChangeNotifierProvider(
-            create: (_) => TelemetrySimulator(),
+        return MultiProvider(
+            providers: [
+                ChangeNotifierProvider(
+                    create: (_) => TelemetrySimulator(),
+                ),
+                ChangeNotifierProvider(
+                    create: (_) => TelemetryPlaybackController(),
+                ),
+            ],
             child: _TelemetryBoard(
                 sessionId: sessionId,
                 drivers: drivers,
             ),
         );
     }
+
 }
 
 
@@ -312,10 +328,14 @@ class _TelemetryBoardState extends State<_TelemetryBoard> {
         ),
         title: Text('Telemetry', style: AppTextStyles.bodyBold()),
         actions: [
-          AppButton(
-            icon: Icons.add_rounded,
-            onPressed: _showAddSheet,
-          ),
+            const Center(
+                child: _TelemetryPlaybackTimer(),
+            ),
+            const SizedBox(width: 12),
+            AppButton(
+                icon: Icons.add_rounded,
+                onPressed: _showAddSheet,
+            ),
         ],
       ),
       body: SingleChildScrollView(
@@ -397,4 +417,34 @@ class _WidgetPickerGrid extends StatelessWidget {
       },
     );
   }
+}
+
+
+
+class _TelemetryPlaybackTimer extends StatelessWidget {
+    const _TelemetryPlaybackTimer();
+
+    @override
+    Widget build(BuildContext context) {
+        final playback =
+            context.watch<TelemetryPlaybackController>();
+
+        final elapsed = playback.elapsed;
+        final minutes = elapsed.inMinutes;
+        final seconds = elapsed.inSeconds % 60;
+        final tenths = (elapsed.inMilliseconds % 1000) ~/ 100;
+
+        final time =
+            '${minutes.toString().padLeft(2, '0')}:'
+            '${seconds.toString().padLeft(2, '0')}.'
+            '$tenths';
+
+        return Text(
+            time,
+            style: AppTextStyles.bodyBold().copyWith(
+                color: AppColors.green,
+                fontFeatures: const [],
+            ),
+        );
+    }
 }

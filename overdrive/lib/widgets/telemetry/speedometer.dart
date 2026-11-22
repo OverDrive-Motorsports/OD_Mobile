@@ -9,7 +9,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'dart:async';
 
 import '../../core/theme/app_theme.dart';
 import 'telemetry_item_actions.dart';
@@ -18,7 +17,7 @@ import 'telemetry_widget_menu.dart';
 import 'telemetry_widget_style.dart';
 import '../../core/di/telemetry_di.dart';
 import '../../domain/championship/driver.dart';
-
+import 'telemetry_playback_controller.dart';
 // Telemetry widget for vehicle speed; switches between compact and detailed
 // layouts based on available grid cell size via TelemetryMode.
 
@@ -45,11 +44,11 @@ class _SpeedometerState extends State<Speedometer> {
   final TelemetryDependencyProvider _telemetryProvider =
       TelemetryDependencyProvider();
 
-  double? _apiSpeed;
-  bool _isLoadingSpeed = false;
-  String? _speedError;
-  Timer? _playbackTimer;
-  int _loadRequestId = 0;
+List<dynamic> _samples = [];
+
+bool _isLoadingSpeed = false;
+String? _speedError;
+int _loadRequestId = 0;
 
   int? get _selectedDriverNumber {
     final searchTerm = switch (_driverId) {
@@ -88,19 +87,18 @@ class _SpeedometerState extends State<Speedometer> {
   
   
 Future<void> _loadApiSpeed() async {
-    _playbackTimer?.cancel();
-    _playbackTimer = null;
-
     final requestId = ++_loadRequestId;
     final sessionId = widget.sessionId;
     final driverNumber = _selectedDriverNumber;
-debugPrint('[Speedometer] sessionId: $sessionId');
-debugPrint('[Speedometer] driverNumber: $driverNumber');
+
+    debugPrint('[Speedometer] sessionId: $sessionId');
+    debugPrint('[Speedometer] driverNumber: $driverNumber');
+
     if (sessionId == null ||
         sessionId.isEmpty ||
         driverNumber == null) {
         setState(() {
-            _apiSpeed = null;
+            _samples = [];
             _isLoadingSpeed = false;
             _speedError = null;
         });
@@ -108,7 +106,7 @@ debugPrint('[Speedometer] driverNumber: $driverNumber');
     }
 
     setState(() {
-        _apiSpeed = null;
+        _samples = [];
         _isLoadingSpeed = true;
         _speedError = null;
     });
@@ -120,91 +118,66 @@ debugPrint('[Speedometer] driverNumber: $driverNumber');
                 driverNumber: driverNumber,
             );
 
-        if (!mounted || requestId != _loadRequestId) return;
+        if (!mounted || requestId != _loadRequestId) {
+            return;
+        }
 
         if (telemetry.isEmpty) {
             setState(() {
-                _apiSpeed = null;
+                _samples = [];
                 _isLoadingSpeed = false;
                 _speedError = 'No speed data';
             });
             return;
         }
 
-        // Sort samples by timestamp, from oldest to newest.
         final samples = [...telemetry];
 
         samples.sort((a, b) {
-            final timeA = DateTime.parse(a.timestamp.toString());
-            final timeB = DateTime.parse(b.timestamp.toString());
+            final timeA =
+                TelemetryPlaybackController.parseTimestamp(a.timestamp) ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+            final timeB =
+                TelemetryPlaybackController.parseTimestamp(b.timestamp) ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+
             return timeA.compareTo(timeB);
         });
 
-        // Show the first sample immediately.
+        final playback =
+            context.read<TelemetryPlaybackController>();
+
+        playback.startIfNeeded(
+            TelemetryPlaybackController.parseTimestamp(
+                samples.first.timestamp,
+            ),
+        );
+
         setState(() {
-            _apiSpeed = samples.first.speed;
+            _samples = samples;
             _isLoadingSpeed = false;
             _speedError = null;
         });
-
-        // Play the remaining samples using their original time intervals.
-        _scheduleNextSpeedSample(samples, 1, requestId);
     } catch (error) {
-        if (!mounted || requestId != _loadRequestId) return;
+        if (!mounted || requestId != _loadRequestId) {
+            return;
+        }
 
         setState(() {
-            _apiSpeed = null;
+            _samples = [];
             _isLoadingSpeed = false;
             _speedError = 'API unavailable';
         });
 
-        debugPrint('[Speedometer] Error loading telemetry: $error');
+        debugPrint(
+            '[Speedometer] Error loading telemetry: $error',
+        );
     }
 }
 
-void _scheduleNextSpeedSample(
-    List<dynamic> samples,
-    int index,
-    int requestId,
-) {
-    if (!mounted ||
-        requestId != _loadRequestId ||
-        index >= samples.length) {
-        return;
-    }
-
-    final previousTime = DateTime.parse(
-        samples[index - 1].timestamp.toString(),
-    );
-    final currentTime = DateTime.parse(
-        samples[index].timestamp.toString(),
-    );
-
-    final delayMs = currentTime
-        .difference(previousTime)
-        .inMilliseconds;
-
-    _playbackTimer = Timer(
-        Duration(milliseconds: delayMs < 0 ? 0 : delayMs),
-        () {
-            if (!mounted || requestId != _loadRequestId) return;
-
-            setState(() {
-                _apiSpeed = samples[index].speed;
-            });
-
-            _scheduleNextSpeedSample(
-                samples,
-                index + 1,
-                requestId,
-            );
-        },
-    );
-}
 
 @override
 void dispose() {
-    _playbackTimer?.cancel();
     _loadRequestId++;
     super.dispose();
 }
@@ -217,22 +190,33 @@ void dispose() {
       context,
       widgetLabel: 'Speed',
       currentDriverId: _driverId,
-      onDriverSelected: (id) {
-        setState(() {
-          _driverId = id;
-          _apiSpeed = null;
-        });
-        _loadApiSpeed();
-      },
+onDriverSelected: (id) {
+    setState(() {
+        _driverId = id;
+    });
+    _loadApiSpeed();
+},
       onReset: actions?.onReset,
       onRemove: actions?.onRemove,
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+
+@override
+Widget build(BuildContext context) {
     final data = context.watch<TelemetrySimulator>().getSnapshot(_driverId);
-    final displayedSpeed = _apiSpeed;
+
+    final playback = context.watch<TelemetryPlaybackController>();
+
+    final apiSample = playback.sampleAt<dynamic>(
+        _samples,
+        (sample) => TelemetryPlaybackController.parseTimestamp(
+            sample.timestamp,
+        ),
+    );
+
+    final displayedSpeed = apiSample?.speed;
+
 
     return GestureDetector(
       onTap: () => _showMenu(context),
