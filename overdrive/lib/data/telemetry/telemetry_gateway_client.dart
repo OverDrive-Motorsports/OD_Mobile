@@ -91,6 +91,7 @@ class TelemetryGatewayClient {
         },
       ),
     );
+    debugPrint('TELEMETRY ACCESS TOKEN: $token');
 
     final data = response.data;
 
