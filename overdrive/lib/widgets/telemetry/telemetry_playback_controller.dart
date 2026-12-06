@@ -23,7 +23,7 @@ DateTime? get currentTimestamp {
     }
 
     return start.add(
-        const Duration(minutes: 9) + stopwatch.elapsed,
+        const Duration(minutes: 57) + stopwatch.elapsed,
     );
 }
 
@@ -32,7 +32,7 @@ Duration get elapsed {
         return Duration.zero;
     }
 
-    return const Duration(minutes: 9) + _stopwatch!.elapsed;
+    return const Duration(minutes: 57) + _stopwatch!.elapsed;
 }
 
     /// Starts playback once, using the first available sample timestamp.

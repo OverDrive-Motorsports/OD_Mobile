@@ -93,7 +93,10 @@ Widget _buildWidget(_WidgetType type, {
         drivers: drivers,
       ),
       _WidgetType.lapDelta => const LapDelta(),
-      _WidgetType.drsErs => const DrsErs(),
+      _WidgetType.drsErs => DrsErs(
+        sessionId: sessionId,
+        drivers: drivers,
+      ),
       _WidgetType.gForce => const GForce(),
       _WidgetType.sectorSplit => const SectorSplit(),
       _WidgetType.driverSnapshot => const DriverSnapshot(),

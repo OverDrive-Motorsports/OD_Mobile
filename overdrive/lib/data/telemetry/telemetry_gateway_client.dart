@@ -47,6 +47,7 @@ class TelemetryGatewayClient {
         final token = await _secureStorage.read(
             key: 'od_access_token',
         );
+        debugPrint('ФФФФФФФФФФФФФФФФФФФФФФФФФФФФACCESS TOKEN: $token');
 
         if (token == null || token.isEmpty) {
             throw StateError(
