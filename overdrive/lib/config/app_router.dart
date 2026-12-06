@@ -26,7 +26,6 @@ import '../services/championship/championship_mock_data.dart';
 import '../widgets/navigation/navigation_shell.dart';
 import '../domain/championship/driver.dart';
 
-
 // ── Route paths ───────────────────────────────────────────────────────────
 
 /// Typed path constants — single source of truth for navigation targets.
@@ -168,10 +167,7 @@ GoRouter createRouter(AuthService authService) {
               ? parameters['drivers'] as List<Driver>
               : const <Driver>[];
 
-          return TelemetryPage(
-            sessionId: sessionId,
-            drivers: drivers,
-          );
+          return TelemetryPage(sessionId: sessionId, drivers: drivers);
         },
       ),
       GoRoute(

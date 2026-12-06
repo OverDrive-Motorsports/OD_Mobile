@@ -23,70 +23,69 @@ import 'telemetry_playback_controller.dart';
 // renders both channels simultaneously to highlight partial overlap states.
 
 class ThrottleBrake extends StatefulWidget {
-    const ThrottleBrake({
-        this.initialDriverId = 'VER',
-        this.sessionId,
-        this.drivers = const [],
-        super.key,
-    });
+  const ThrottleBrake({
+    this.initialDriverId = 'VER',
+    this.sessionId,
+    this.drivers = const [],
+    super.key,
+  });
 
-    final String initialDriverId;
-    final String? sessionId;
-    final List<Driver> drivers;
+  final String initialDriverId;
+  final String? sessionId;
+  final List<Driver> drivers;
 
-    @override
-    State<ThrottleBrake> createState() => _ThrottleBrakeState();
+  @override
+  State<ThrottleBrake> createState() => _ThrottleBrakeState();
 }
 
 class _ThrottleBrakeState extends State<ThrottleBrake> {
-    late String _driverId;
+  late String _driverId;
 
-    final TelemetryDependencyProvider _telemetryProvider =
-        TelemetryDependencyProvider();
+  final TelemetryDependencyProvider _telemetryProvider =
+      TelemetryDependencyProvider();
 
-    List<dynamic> _samples = [];
+  List<dynamic> _samples = [];
 
-    bool _isLoading = false;
-    String? _apiError;
+  bool _isLoading = false;
+  String? _apiError;
 
-    int _loadRequestId = 0;
+  int _loadRequestId = 0;
 
-    int? get _selectedDriverNumber {
-        final searchTerm = switch (_driverId) {
-            'VER' => 'verstappen',
-            'LEC' => 'leclerc',
-            'NOR' => 'norris',
-            _ => _driverId.toLowerCase(),
-        };
+  int? get _selectedDriverNumber {
+    final searchTerm = switch (_driverId) {
+      'VER' => 'verstappen',
+      'LEC' => 'leclerc',
+      'NOR' => 'norris',
+      _ => _driverId.toLowerCase(),
+    };
 
-        for (final driver in widget.drivers) {
-            if (driver.fullName.toLowerCase().contains(searchTerm)) {
-                return driver.driverNumber;
-            }
-        }
-
-        return null;
+    for (final driver in widget.drivers) {
+      if (driver.fullName.toLowerCase().contains(searchTerm)) {
+        return driver.driverNumber;
+      }
     }
 
-    @override
-    void initState() {
-        super.initState();
-        _driverId = widget.initialDriverId;
-        _loadApiEngine();
+    return null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _driverId = widget.initialDriverId;
+    _loadApiEngine();
+  }
+
+  @override
+  void didUpdateWidget(covariant ThrottleBrake oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.sessionId != widget.sessionId ||
+        oldWidget.drivers != widget.drivers) {
+      _loadApiEngine();
     }
+  }
 
-    @override
-    void didUpdateWidget(covariant ThrottleBrake oldWidget) {
-        super.didUpdateWidget(oldWidget);
-
-        if (oldWidget.sessionId != widget.sessionId ||
-            oldWidget.drivers != widget.drivers) {
-            _loadApiEngine();
-        }
-    }
-
-    
-Future<void> _loadApiEngine() async {
+  Future<void> _loadApiEngine() async {
     final requestId = ++_loadRequestId;
     final sessionId = widget.sessionId;
     final driverNumber = _selectedDriverNumber;
@@ -94,177 +93,157 @@ Future<void> _loadApiEngine() async {
     debugPrint('[ThrottleBrake] sessionId: $sessionId');
     debugPrint('[ThrottleBrake] driverNumber: $driverNumber');
 
-    if (sessionId == null ||
-        sessionId.isEmpty ||
-        driverNumber == null) {
-        setState(() {
-            _samples = [];
-            _isLoading = false;
-            _apiError = null;
-        });
-        return;
+    if (sessionId == null || sessionId.isEmpty || driverNumber == null) {
+      setState(() {
+        _samples = [];
+        _isLoading = false;
+        _apiError = null;
+      });
+      return;
     }
 
     setState(() {
-        _samples = [];
-        _isLoading = true;
-        _apiError = null;
+      _samples = [];
+      _isLoading = true;
+      _apiError = null;
     });
 
     try {
-        final telemetry = await _telemetryProvider
-            .getTelemetryEngineUseCase(
-                sessionId: sessionId,
-                driverNumber: driverNumber,
-            );
+      final telemetry = await _telemetryProvider.getTelemetryEngineUseCase(
+        sessionId: sessionId,
+        driverNumber: driverNumber,
+      );
 
-        if (!mounted || requestId != _loadRequestId) {
-            return;
-        }
+      if (!mounted || requestId != _loadRequestId) {
+        return;
+      }
 
-        if (telemetry.isEmpty) {
-            setState(() {
-                _samples = [];
-                _isLoading = false;
-                _apiError = 'No engine data';
-            });
-            return;
-        }
-
-        final samples = [...telemetry];
-
-        samples.sort((a, b) {
-            final timeA = a.timestamp ??
-                DateTime.fromMillisecondsSinceEpoch(0);
-            final timeB = b.timestamp ??
-                DateTime.fromMillisecondsSinceEpoch(0);
-
-            return timeA.compareTo(timeB);
-        });
-
-        final playback =
-            context.read<TelemetryPlaybackController>();
-
-        playback.startIfNeeded(
-            TelemetryPlaybackController.parseTimestamp(
-                samples.first.timestamp,
-            ),
-        );
-
+      if (telemetry.isEmpty) {
         setState(() {
-            _samples = samples;
-            _isLoading = false;
-            _apiError = null;
+          _samples = [];
+          _isLoading = false;
+          _apiError = 'No engine data';
         });
+        return;
+      }
+
+      final samples = [...telemetry];
+
+      samples.sort((a, b) {
+        final timeA = a.timestamp ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final timeB = b.timestamp ?? DateTime.fromMillisecondsSinceEpoch(0);
+
+        return timeA.compareTo(timeB);
+      });
+
+      final playback = context.read<TelemetryPlaybackController>();
+
+      playback.startIfNeeded(
+        TelemetryPlaybackController.parseTimestamp(samples.first.timestamp),
+      );
+
+      setState(() {
+        _samples = samples;
+        _isLoading = false;
+        _apiError = null;
+      });
     } catch (error) {
-        if (!mounted || requestId != _loadRequestId) {
-            return;
-        }
+      if (!mounted || requestId != _loadRequestId) {
+        return;
+      }
 
-        setState(() {
-            _samples = [];
-            _isLoading = false;
-            _apiError = 'API unavailable';
-        });
+      setState(() {
+        _samples = [];
+        _isLoading = false;
+        _apiError = 'API unavailable';
+      });
 
-        debugPrint(
-            '[ThrottleBrake] Error loading engine telemetry: $error',
-        );
+      debugPrint('[ThrottleBrake] Error loading engine telemetry: $error');
     }
-}
+  }
 
-@override
-void dispose() {
+  @override
+  void dispose() {
     _loadRequestId++;
     super.dispose();
+  }
+
+  void _showMenu(BuildContext context) {
+    final actions = TelemetryItemActions.maybeOf(context);
+
+    showTelemetryWidgetMenu(
+      context,
+      widgetLabel: 'Throttle / Brake',
+      currentDriverId: _driverId,
+      onDriverSelected: (id) {
+        setState(() => _driverId = id);
+        _loadApiEngine();
+      },
+      onReset: actions?.onReset,
+      onRemove: actions?.onRemove,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mockData = context.watch<TelemetrySimulator>().getSnapshot(_driverId);
+
+    final playback = context.watch<TelemetryPlaybackController>();
+
+    final apiSample = playback.sampleAt<dynamic>(
+      _samples,
+      (sample) => TelemetryPlaybackController.parseTimestamp(sample.timestamp),
+    );
+
+    // API percentages are converted to fractions between 0.0 and 1.0.
+    final throttle = apiSample?.throttlePercent == null
+        ? mockData.throttle
+        : (apiSample!.throttlePercent! / 100.0).clamp(0.0, 1.0).toDouble();
+
+    final brake = apiSample?.brakePercent == null
+        ? mockData.brake
+        : (apiSample!.brakePercent! / 100.0).clamp(0.0, 1.0).toDouble();
+
+    return GestureDetector(
+      onTap: () => _showMenu(context),
+      child: TelemetryCard(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final mode = telemetryMode(
+              constraints.maxWidth,
+              constraints.maxHeight,
+            );
+
+            return Padding(
+              padding: const EdgeInsets.all(12),
+              child: mode == TelemetryMode.small
+                  ? _SmallPedals(
+                      data: mockData,
+                      driverId: _driverId,
+                      throttle: throttle,
+                      brake: brake,
+                    )
+                  : _LargePedals(
+                      data: mockData,
+                      driverId: _driverId,
+                      throttle: throttle,
+                      brake: brake,
+                    ),
+            );
+          },
+        ),
+      ),
+    );
+  }
 }
-
-    void _showMenu(BuildContext context) {
-        final actions = TelemetryItemActions.maybeOf(context);
-
-        showTelemetryWidgetMenu(
-            context,
-            widgetLabel: 'Throttle / Brake',
-            currentDriverId: _driverId,
-            onDriverSelected: (id) {
-                setState(() => _driverId = id);
-                _loadApiEngine();
-            },
-            onReset: actions?.onReset,
-            onRemove: actions?.onRemove,
-        );
-    }
-
-    @override
-    Widget build(BuildContext context) {
-
-final mockData =
-    context.watch<TelemetrySimulator>().getSnapshot(_driverId);
-
-final playback = context.watch<TelemetryPlaybackController>();
-
-final apiSample = playback.sampleAt<dynamic>(
-    _samples,
-    (sample) => TelemetryPlaybackController.parseTimestamp(
-        sample.timestamp,
-    ),
-);
-
-// API percentages are converted to fractions between 0.0 and 1.0.
-final throttle = apiSample?.throttlePercent == null
-    ? mockData.throttle
-    : (apiSample!.throttlePercent! / 100.0)
-        .clamp(0.0, 1.0)
-        .toDouble();
-
-final brake = apiSample?.brakePercent == null
-    ? mockData.brake
-    : (apiSample!.brakePercent! / 100.0)
-        .clamp(0.0, 1.0)
-        .toDouble();
-
-
-        return GestureDetector(
-            onTap: () => _showMenu(context),
-            child: TelemetryCard(
-                child: LayoutBuilder(
-                    builder: (context, constraints) {
-                        final mode = telemetryMode(
-                            constraints.maxWidth,
-                            constraints.maxHeight,
-                        );
-
-                        return Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: mode == TelemetryMode.small
-                                ? _SmallPedals(
-                                    data: mockData,
-                                    driverId: _driverId,
-                                    throttle: throttle,
-                                    brake: brake,
-                                )
-                                : _LargePedals(
-                                    data: mockData,
-                                    driverId: _driverId,
-                                    throttle: throttle,
-                                    brake: brake,
-                                ),
-                        );
-                    },
-                ),
-            ),
-        );
-    }
-}
-
 
 // ── Small ─────────────────────────────────────────────────────────────────────
 
 class _SmallPedals extends StatelessWidget {
   const _SmallPedals({
-    required this.data, 
+    required this.data,
     required this.driverId,
-    required this.brake,  
+    required this.brake,
     required this.throttle,
   });
   final TelemetrySnapshot data;
@@ -279,9 +258,19 @@ class _SmallPedals extends StatelessWidget {
       children: [
         TelemetryHeader(label: 'PEDALS', driverId: driverId),
         const Spacer(),
-        _PedalRow(label: 'THR', value: throttle, color: AppColors.green, barHeight: 8),
+        _PedalRow(
+          label: 'THR',
+          value: throttle,
+          color: AppColors.green,
+          barHeight: 8,
+        ),
         const SizedBox(height: 10),
-        _PedalRow(label: 'BRK', value: brake, color: AppColors.red, barHeight: 8),
+        _PedalRow(
+          label: 'BRK',
+          value: brake,
+          color: AppColors.red,
+          barHeight: 8,
+        ),
         const Spacer(),
       ],
     );
@@ -292,7 +281,7 @@ class _SmallPedals extends StatelessWidget {
 
 class _LargePedals extends StatelessWidget {
   const _LargePedals({
-    required this.data, 
+    required this.data,
     required this.driverId,
     required this.brake,
     required this.throttle,

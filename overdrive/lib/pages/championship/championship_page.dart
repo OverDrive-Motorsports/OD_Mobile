@@ -81,36 +81,35 @@ class _ChampionshipPageState extends State<ChampionshipPage> {
     });
 
     try {
-      final data = await _dataLoader.load(championshipCode);
+      // First, load the championship together with its telemetry session.
+      final loadedData = await _dataLoader.loadWithSession(championshipCode);
 
       if (!mounted) return;
 
       setState(() {
-        _selectedData = data;
-        _loadedData = null;
+        _loadedData = loadedData;
+        _selectedData = loadedData.championshipData;
         _isLoading = false;
+        _loadError = null;
       });
-    } catch (error) {
-      if (!mounted) return;
-
+    } catch (sessionError) {
+      // If session data is unavailable, still try to display the championship.
       try {
-        final loadedData = await _dataLoader.loadWithSession(
-          championshipCode,
-        );
+        final data = await _dataLoader.load(championshipCode);
 
         if (!mounted) return;
 
         setState(() {
-          _loadedData = loadedData;
-          _selectedData = loadedData.championshipData;
+          _selectedData = data;
+          _loadedData = null;
           _isLoading = false;
           _loadError = null;
         });
-      } catch (sessionError) {
+      } catch (error) {
         if (!mounted) return;
 
         setState(() {
-          _loadError = sessionError.toString();
+          _loadError = error.toString();
           _isLoading = false;
         });
       }
@@ -477,9 +476,12 @@ final _kLiveCardTheme = LiquidGlassThemeData.dark().copyWith(
 
 /// Live-session overview with top-three groups and quick action buttons.
 class _LiveOverviewCard extends StatelessWidget {
-  const _LiveOverviewCard({required this.groups, required this.accentColor,
-                          required this.sessionId, required this.drivers,
-                          });
+  const _LiveOverviewCard({
+    required this.groups,
+    required this.accentColor,
+    required this.sessionId,
+    required this.drivers,
+  });
 
   final List<ChampionshipLiveGroup> groups;
   final Color accentColor;
@@ -516,10 +518,11 @@ class _LiveOverviewCard extends StatelessWidget {
                   if (index < groups.length - 1) const SizedBox(height: 14),
                 ],
                 const SizedBox(height: 16),
-                _LiveActionButtons(accentColor: accentColor,
-                                    sessionId: sessionId,
-                                    drivers: drivers,
-                                    ),
+                _LiveActionButtons(
+                  accentColor: accentColor,
+                  sessionId: sessionId,
+                  drivers: drivers,
+                ),
               ],
             ),
           ),
@@ -531,7 +534,11 @@ class _LiveOverviewCard extends StatelessWidget {
 
 /// Row of quick actions shown on live championship pages.
 class _LiveActionButtons extends StatelessWidget {
-  const _LiveActionButtons({required this.accentColor, required this.sessionId, required this.drivers,});
+  const _LiveActionButtons({
+    required this.accentColor,
+    required this.sessionId,
+    required this.drivers,
+  });
 
   final Color accentColor;
   final String? sessionId;
@@ -555,20 +562,20 @@ class _LiveActionButtons extends StatelessWidget {
             icon: Icons.insights_outlined,
             label: 'Telemetrie',
             onPressed: () {
-                if (sessionId == null || sessionId!.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Aucune session disponible pour la telemetrie.'
-                      ),
+              if (sessionId == null || sessionId!.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Aucune session disponible pour la telemetrie.',
                     ),
-                  );
+                  ),
+                );
                 return;
               }
-            
+
               context.push(
                 '/telemetry',
-                extra: <String, dynamic> {
+                extra: <String, dynamic>{
                   'sessionId': sessionId,
                   'drivers': drivers,
                 },

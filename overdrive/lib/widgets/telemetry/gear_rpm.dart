@@ -32,10 +32,11 @@ Color _rpmColor(int rpm) {
 
 class GearRpm extends StatefulWidget {
   const GearRpm({
-    this.initialDriverId = 'VER', 
+    this.initialDriverId = 'VER',
     this.sessionId,
     this.drivers = const [],
-    super.key});
+    super.key,
+  });
 
   final String initialDriverId;
   final String? sessionId;
@@ -46,55 +47,54 @@ class GearRpm extends StatefulWidget {
 }
 
 class _GearRpmState extends State<GearRpm> {
-    late String _driverId;
+  late String _driverId;
 
-    final TelemetryDependencyProvider _telemetryProvider =
-        TelemetryDependencyProvider();
+  final TelemetryDependencyProvider _telemetryProvider =
+      TelemetryDependencyProvider();
 
-    int? _apiGear;
-    int? _apiRpm;
-    bool _isLoading = false;
-    String? _apiError;
+  int? _apiGear;
+  int? _apiRpm;
+  bool _isLoading = false;
+  String? _apiError;
 
-    List<dynamic> _samples = [];
-    int _loadRequestId = 0;
+  List<dynamic> _samples = [];
+  int _loadRequestId = 0;
 
-    int? get _selectedDriverNumber {
-        final searchTerm = switch (_driverId) {
-            'VER' => 'verstappen',
-            'LEC' => 'leclerc',
-            'NOR' => 'norris',
-            _ => _driverId.toLowerCase(),
-        };
+  int? get _selectedDriverNumber {
+    final searchTerm = switch (_driverId) {
+      'VER' => 'verstappen',
+      'LEC' => 'leclerc',
+      'NOR' => 'norris',
+      _ => _driverId.toLowerCase(),
+    };
 
-        for (final driver in widget.drivers) {
-            if (driver.fullName.toLowerCase().contains(searchTerm)) {
-                return driver.driverNumber;
-            }
-        }
-
-        return null;
+    for (final driver in widget.drivers) {
+      if (driver.fullName.toLowerCase().contains(searchTerm)) {
+        return driver.driverNumber;
+      }
     }
 
-    @override
-    void initState() {
-        super.initState();
-        _driverId = widget.initialDriverId;
-        _loadApiEngine();
+    return null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _driverId = widget.initialDriverId;
+    _loadApiEngine();
+  }
+
+  @override
+  void didUpdateWidget(covariant GearRpm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.sessionId != widget.sessionId ||
+        oldWidget.drivers != widget.drivers) {
+      _loadApiEngine();
     }
+  }
 
-    @override
-    void didUpdateWidget(covariant GearRpm oldWidget) {
-        super.didUpdateWidget(oldWidget);
-
-        if (oldWidget.sessionId != widget.sessionId ||
-            oldWidget.drivers != widget.drivers) {
-            _loadApiEngine();
-        }
-    }
-
-
-Future<void> _loadApiEngine() async {
+  Future<void> _loadApiEngine() async {
     final requestId = ++_loadRequestId;
     final sessionId = widget.sessionId;
     final driverNumber = _selectedDriverNumber;
@@ -102,177 +102,161 @@ Future<void> _loadApiEngine() async {
     debugPrint('[GearRpm] sessionId: $sessionId');
     debugPrint('[GearRpm] driverNumber: $driverNumber');
 
-    if (sessionId == null ||
-        sessionId.isEmpty ||
-        driverNumber == null) {
-        setState(() {
-            _samples = [];
-            _apiGear = null;
-            _apiRpm = null;
-            _isLoading = false;
-            _apiError = null;
-        });
-        return;
-    }
-
-    setState(() {
+    if (sessionId == null || sessionId.isEmpty || driverNumber == null) {
+      setState(() {
         _samples = [];
         _apiGear = null;
         _apiRpm = null;
-        _isLoading = true;
+        _isLoading = false;
         _apiError = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _samples = [];
+      _apiGear = null;
+      _apiRpm = null;
+      _isLoading = true;
+      _apiError = null;
     });
 
     try {
-        final telemetry = await _telemetryProvider
-            .getTelemetryEngineUseCase(
-                sessionId: sessionId,
-                driverNumber: driverNumber,
-            );
+      final telemetry = await _telemetryProvider.getTelemetryEngineUseCase(
+        sessionId: sessionId,
+        driverNumber: driverNumber,
+      );
 
-        if (!mounted || requestId != _loadRequestId) {
-            return;
-        }
+      if (!mounted || requestId != _loadRequestId) {
+        return;
+      }
 
-        if (telemetry.isEmpty) {
-            setState(() {
-                _samples = [];
-                _isLoading = false;
-                _apiError = 'No engine data';
-            });
-            return;
-        }
-
-        final samples = [...telemetry];
-
-        samples.sort((a, b) {
-            final timeA = a.timestamp ??
-                DateTime.fromMillisecondsSinceEpoch(0);
-            final timeB = b.timestamp ??
-                DateTime.fromMillisecondsSinceEpoch(0);
-
-            return timeA.compareTo(timeB);
-        });
-
-        final playback =
-            context.read<TelemetryPlaybackController>();
-
-        playback.startIfNeeded(
-            TelemetryPlaybackController.parseTimestamp(
-                samples.first.timestamp,
-            ),
-        );
-
+      if (telemetry.isEmpty) {
         setState(() {
-            _samples = samples;
-            _isLoading = false;
-            _apiError = null;
+          _samples = [];
+          _isLoading = false;
+          _apiError = 'No engine data';
         });
+        return;
+      }
+
+      final samples = [...telemetry];
+
+      samples.sort((a, b) {
+        final timeA = a.timestamp ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final timeB = b.timestamp ?? DateTime.fromMillisecondsSinceEpoch(0);
+
+        return timeA.compareTo(timeB);
+      });
+
+      final playback = context.read<TelemetryPlaybackController>();
+
+      playback.startIfNeeded(
+        TelemetryPlaybackController.parseTimestamp(samples.first.timestamp),
+      );
+
+      setState(() {
+        _samples = samples;
+        _isLoading = false;
+        _apiError = null;
+      });
     } catch (error) {
-        if (!mounted || requestId != _loadRequestId) {
-            return;
-        }
+      if (!mounted || requestId != _loadRequestId) {
+        return;
+      }
 
-        setState(() {
-            _samples = [];
-            _apiGear = null;
-            _apiRpm = null;
-            _isLoading = false;
-            _apiError = 'API unavailable';
-        });
+      setState(() {
+        _samples = [];
+        _apiGear = null;
+        _apiRpm = null;
+        _isLoading = false;
+        _apiError = 'API unavailable';
+      });
 
-        debugPrint(
-            '[GearRpm] Error loading engine telemetry: $error',
-        );
+      debugPrint('[GearRpm] Error loading engine telemetry: $error');
     }
-}
+  }
 
-
-  
-
-@override
-void dispose() {
+  @override
+  void dispose() {
     _loadRequestId++;
     super.dispose();
-}
+  }
 
-    void _showMenu(BuildContext context) {
-        final actions = TelemetryItemActions.maybeOf(context);
+  void _showMenu(BuildContext context) {
+    final actions = TelemetryItemActions.maybeOf(context);
 
-        showTelemetryWidgetMenu(
-            context,
-            widgetLabel: 'Gear & RPM',
-            currentDriverId: _driverId,
-            onDriverSelected: (id) {
-                setState(() => _driverId = id);
-                _loadApiEngine();
-            },
-            onReset: actions?.onReset,
-            onRemove: actions?.onRemove,
-        );
-    }
+    showTelemetryWidgetMenu(
+      context,
+      widgetLabel: 'Gear & RPM',
+      currentDriverId: _driverId,
+      onDriverSelected: (id) {
+        setState(() => _driverId = id);
+        _loadApiEngine();
+      },
+      onReset: actions?.onReset,
+      onRemove: actions?.onRemove,
+    );
+  }
 
-    @override
-    Widget build(BuildContext context) {
-        final mockData =
-            context.watch<TelemetrySimulator>().getSnapshot(_driverId);
+  @override
+  Widget build(BuildContext context) {
+    final mockData = context.watch<TelemetrySimulator>().getSnapshot(_driverId);
 
-        // Use the shared playback timeline to select synchronized telemetry.
-        final playback = context.watch<TelemetryPlaybackController>();
+    // Use the shared playback timeline to select synchronized telemetry.
+    final playback = context.watch<TelemetryPlaybackController>();
 
-        final apiSample = playback.sampleAt<dynamic>(
-            _samples,
-            (sample) => TelemetryPlaybackController.parseTimestamp(
-                sample.timestamp,
-            ),
-        );
+    final apiSample = playback.sampleAt<dynamic>(
+      _samples,
+      (sample) => TelemetryPlaybackController.parseTimestamp(sample.timestamp),
+    );
 
-        // Use API values when available; otherwise retain the existing mock.
-        final gear = apiSample?.gear ?? mockData.gear;
-        final rpm = apiSample?.rpm?.round() ?? mockData.rpm;
-        final rpmColor = _rpmColor(rpm);
+    // Use API values when available; otherwise retain the existing mock.
+    final gear = apiSample?.gear ?? mockData.gear;
+    final rpm = apiSample?.rpm?.round() ?? mockData.rpm;
+    final rpmColor = _rpmColor(rpm);
 
-        return GestureDetector(
-            onTap: () => _showMenu(context),
-            child: TelemetryCard(
-                child: LayoutBuilder(
-                    builder: (context, constraints) {
-                        final mode = telemetryMode(
-                            constraints.maxWidth,
-                            constraints.maxHeight,
-                        );
+    return GestureDetector(
+      onTap: () => _showMenu(context),
+      child: TelemetryCard(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final mode = telemetryMode(
+              constraints.maxWidth,
+              constraints.maxHeight,
+            );
 
-                        return Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: mode == TelemetryMode.small
-                                ? _SmallGear(
-                                    data: mockData,
-                                    driverId: _driverId,
-                                    rpmColor: rpmColor,
-                                    gear: gear,
-                                    rpm: rpm,
-                                )
-                                : _LargeGear(
-                                    data: mockData,
-                                    driverId: _driverId,
-                                    rpmColor: rpmColor,
-                                    gear: gear,
-                                    rpm: rpm,
-                                ),
-                        );
-                    },
-                ),
-            ),
-        );
-    }
+            return Padding(
+              padding: const EdgeInsets.all(12),
+              child: mode == TelemetryMode.small
+                  ? _SmallGear(
+                      data: mockData,
+                      driverId: _driverId,
+                      rpmColor: rpmColor,
+                      gear: gear,
+                      rpm: rpm,
+                    )
+                  : _LargeGear(
+                      data: mockData,
+                      driverId: _driverId,
+                      rpmColor: rpmColor,
+                      gear: gear,
+                      rpm: rpm,
+                    ),
+            );
+          },
+        ),
+      ),
+    );
+  }
 }
 
 // ── Small ─────────────────────────────────────────────────────────────────────
 
 class _SmallGear extends StatelessWidget {
   const _SmallGear({
-    required this.data, 
-    required this.driverId, 
+    required this.data,
+    required this.driverId,
     required this.rpmColor,
     required this.gear,
     required this.rpm,
@@ -317,7 +301,9 @@ class _SmallGear extends StatelessWidget {
             const Spacer(),
             AnimatedDefaultTextStyle(
               duration: const Duration(milliseconds: 200),
-              style: AppTextStyles.caption(color: rpmColor).copyWith(fontSize: 9, fontWeight: FontWeight.w600),
+              style: AppTextStyles.caption(
+                color: rpmColor,
+              ).copyWith(fontSize: 9, fontWeight: FontWeight.w600),
               child: Text('${(rpm / 1000).toStringAsFixed(1)}k'),
             ),
           ],
@@ -333,8 +319,8 @@ class _SmallGear extends StatelessWidget {
 
 class _LargeGear extends StatelessWidget {
   const _LargeGear({
-    required this.data, 
-    required this.driverId, 
+    required this.data,
+    required this.driverId,
     required this.rpmColor,
     required this.gear,
     required this.rpm,
@@ -384,7 +370,9 @@ class _LargeGear extends StatelessWidget {
             const Spacer(),
             AnimatedDefaultTextStyle(
               duration: const Duration(milliseconds: 200),
-              style: AppTextStyles.caption(color: rpmColor).copyWith(fontSize: 9, fontWeight: FontWeight.w600),
+              style: AppTextStyles.caption(
+                color: rpmColor,
+              ).copyWith(fontSize: 9, fontWeight: FontWeight.w600),
               child: Text('${rpm}  /  $_kRpmRedline'),
             ),
           ],

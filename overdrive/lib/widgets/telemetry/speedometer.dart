@@ -37,18 +37,17 @@ class Speedometer extends StatefulWidget {
   State<Speedometer> createState() => _SpeedometerState();
 }
 
-
 class _SpeedometerState extends State<Speedometer> {
   late String _driverId;
 
   final TelemetryDependencyProvider _telemetryProvider =
       TelemetryDependencyProvider();
 
-List<dynamic> _samples = [];
+  List<dynamic> _samples = [];
 
-bool _isLoadingSpeed = false;
-String? _speedError;
-int _loadRequestId = 0;
+  bool _isLoadingSpeed = false;
+  String? _speedError;
+  int _loadRequestId = 0;
 
   int? get _selectedDriverNumber {
     final searchTerm = switch (_driverId) {
@@ -84,9 +83,7 @@ int _loadRequestId = 0;
     }
   }
 
-  
-  
-Future<void> _loadApiSpeed() async {
+  Future<void> _loadApiSpeed() async {
     final requestId = ++_loadRequestId;
     final sessionId = widget.sessionId;
     final driverNumber = _selectedDriverNumber;
@@ -94,94 +91,84 @@ Future<void> _loadApiSpeed() async {
     debugPrint('[Speedometer] sessionId: $sessionId');
     debugPrint('[Speedometer] driverNumber: $driverNumber');
 
-    if (sessionId == null ||
-        sessionId.isEmpty ||
-        driverNumber == null) {
-        setState(() {
-            _samples = [];
-            _isLoadingSpeed = false;
-            _speedError = null;
-        });
-        return;
+    if (sessionId == null || sessionId.isEmpty || driverNumber == null) {
+      setState(() {
+        _samples = [];
+        _isLoadingSpeed = false;
+        _speedError = null;
+      });
+      return;
     }
 
     setState(() {
-        _samples = [];
-        _isLoadingSpeed = true;
-        _speedError = null;
+      _samples = [];
+      _isLoadingSpeed = true;
+      _speedError = null;
     });
 
     try {
-        final telemetry = await _telemetryProvider
-            .getTelemetrySpeedUseCase(
-                sessionId: sessionId,
-                driverNumber: driverNumber,
-            );
+      final telemetry = await _telemetryProvider.getTelemetrySpeedUseCase(
+        sessionId: sessionId,
+        driverNumber: driverNumber,
+      );
 
-        if (!mounted || requestId != _loadRequestId) {
-            return;
-        }
+      if (!mounted || requestId != _loadRequestId) {
+        return;
+      }
 
-        if (telemetry.isEmpty) {
-            setState(() {
-                _samples = [];
-                _isLoadingSpeed = false;
-                _speedError = 'No speed data';
-            });
-            return;
-        }
-
-        final samples = [...telemetry];
-
-        samples.sort((a, b) {
-            final timeA =
-                TelemetryPlaybackController.parseTimestamp(a.timestamp) ??
-                DateTime.fromMillisecondsSinceEpoch(0);
-            final timeB =
-                TelemetryPlaybackController.parseTimestamp(b.timestamp) ??
-                DateTime.fromMillisecondsSinceEpoch(0);
-
-            return timeA.compareTo(timeB);
-        });
-
-        final playback =
-            context.read<TelemetryPlaybackController>();
-
-        playback.startIfNeeded(
-            TelemetryPlaybackController.parseTimestamp(
-                samples.first.timestamp,
-            ),
-        );
-
+      if (telemetry.isEmpty) {
         setState(() {
-            _samples = samples;
-            _isLoadingSpeed = false;
-            _speedError = null;
+          _samples = [];
+          _isLoadingSpeed = false;
+          _speedError = 'No speed data';
         });
+        return;
+      }
+
+      final samples = [...telemetry];
+
+      samples.sort((a, b) {
+        final timeA =
+            TelemetryPlaybackController.parseTimestamp(a.timestamp) ??
+            DateTime.fromMillisecondsSinceEpoch(0);
+        final timeB =
+            TelemetryPlaybackController.parseTimestamp(b.timestamp) ??
+            DateTime.fromMillisecondsSinceEpoch(0);
+
+        return timeA.compareTo(timeB);
+      });
+
+      final playback = context.read<TelemetryPlaybackController>();
+
+      playback.startIfNeeded(
+        TelemetryPlaybackController.parseTimestamp(samples.first.timestamp),
+      );
+
+      setState(() {
+        _samples = samples;
+        _isLoadingSpeed = false;
+        _speedError = null;
+      });
     } catch (error) {
-        if (!mounted || requestId != _loadRequestId) {
-            return;
-        }
+      if (!mounted || requestId != _loadRequestId) {
+        return;
+      }
 
-        setState(() {
-            _samples = [];
-            _isLoadingSpeed = false;
-            _speedError = 'API unavailable';
-        });
+      setState(() {
+        _samples = [];
+        _isLoadingSpeed = false;
+        _speedError = 'API unavailable';
+      });
 
-        debugPrint(
-            '[Speedometer] Error loading telemetry: $error',
-        );
+      debugPrint('[Speedometer] Error loading telemetry: $error');
     }
-}
+  }
 
-
-@override
-void dispose() {
+  @override
+  void dispose() {
     _loadRequestId++;
     super.dispose();
-}
-
+  }
 
   void _showMenu(BuildContext context) {
     final actions = TelemetryItemActions.maybeOf(context);
@@ -190,33 +177,29 @@ void dispose() {
       context,
       widgetLabel: 'Speed',
       currentDriverId: _driverId,
-onDriverSelected: (id) {
-    setState(() {
-        _driverId = id;
-    });
-    _loadApiSpeed();
-},
+      onDriverSelected: (id) {
+        setState(() {
+          _driverId = id;
+        });
+        _loadApiSpeed();
+      },
       onReset: actions?.onReset,
       onRemove: actions?.onRemove,
     );
   }
 
-
-@override
-Widget build(BuildContext context) {
+  @override
+  Widget build(BuildContext context) {
     final data = context.watch<TelemetrySimulator>().getSnapshot(_driverId);
 
     final playback = context.watch<TelemetryPlaybackController>();
 
     final apiSample = playback.sampleAt<dynamic>(
-        _samples,
-        (sample) => TelemetryPlaybackController.parseTimestamp(
-            sample.timestamp,
-        ),
+      _samples,
+      (sample) => TelemetryPlaybackController.parseTimestamp(sample.timestamp),
     );
 
     final displayedSpeed = apiSample?.speed;
-
 
     return GestureDetector(
       onTap: () => _showMenu(context),
@@ -251,9 +234,7 @@ Widget build(BuildContext context) {
                       child: SizedBox(
                         width: 12,
                         height: 12,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                        ),
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       ),
                     ),
                   if (_speedError != null)
@@ -277,14 +258,13 @@ Widget build(BuildContext context) {
   }
 }
 
-
 // ── Small ─────────────────────────────────────────────────────────────────────
 
 class _SmallSpeed extends StatelessWidget {
   const _SmallSpeed({
-      required this.data,
-      required this.driverId,
-      required this.speed,
+    required this.data,
+    required this.driverId,
+    required this.speed,
   });
 
   final TelemetrySnapshot data;
@@ -310,11 +290,17 @@ class _SmallSpeed extends StatelessWidget {
                   Text(
                     speed == null ? '—' : v.toInt().toString(),
                     style: AppTextStyles.display(color: AppColors.textPrimary)
-                        .copyWith(fontSize: 42, fontWeight: FontWeight.bold, letterSpacing: -2),
+                        .copyWith(
+                          fontSize: 42,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: -2,
+                        ),
                   ),
                   Text(
                     'km/h',
-                    style: AppTextStyles.caption(color: AppColors.textMuted).copyWith(fontSize: 10),
+                    style: AppTextStyles.caption(
+                      color: AppColors.textMuted,
+                    ).copyWith(fontSize: 10),
                   ),
                 ],
               ),
@@ -334,9 +320,9 @@ class _SmallSpeed extends StatelessWidget {
 
 class _LargeSpeed extends StatelessWidget {
   const _LargeSpeed({
-      required this.data,
-      required this.driverId,
-      required this.speed,
+    required this.data,
+    required this.driverId,
+    required this.speed,
   });
 
   final TelemetrySnapshot data;

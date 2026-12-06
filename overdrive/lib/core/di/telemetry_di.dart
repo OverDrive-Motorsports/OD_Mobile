@@ -1,4 +1,3 @@
-
 import '../../data/telemetry/telemetry_gateway_repository.dart';
 import '../../domain/telemetry/telemetry_repository.dart';
 import '../../domain/telemetry/telemetry_use_cases.dart';
@@ -23,8 +22,7 @@ class TelemetryDependencyProvider {
 
   GetRaceLaps get getRaceLapsUseCase => GetRaceLaps(repository);
 
-  GetRacePositions get getRacePositionsUseCase =>
-      GetRacePositions(repository);
+  GetRacePositions get getRacePositionsUseCase => GetRacePositions(repository);
 
   GetRaceStints get getRaceStintsUseCase => GetRaceStints(repository);
 

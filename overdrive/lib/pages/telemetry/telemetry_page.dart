@@ -85,19 +85,13 @@ Widget _buildWidget(
     sessionId: sessionId,
     drivers: drivers,
   ),
-  _WidgetType.gearRpm => GearRpm(
-    sessionId: sessionId,
-    drivers: drivers,
-  ),
+  _WidgetType.gearRpm => GearRpm(sessionId: sessionId, drivers: drivers),
   _WidgetType.throttleBrake => ThrottleBrake(
     sessionId: sessionId,
     drivers: drivers,
   ),
   _WidgetType.lapDelta => const LapDelta(),
-  _WidgetType.drsErs => DrsErs(
-    sessionId: sessionId,
-    drivers: drivers,
-  ),
+  _WidgetType.drsErs => DrsErs(sessionId: sessionId, drivers: drivers),
   _WidgetType.gForce => const GForce(),
   _WidgetType.sectorSplit => const SectorSplit(),
   _WidgetType.driverSnapshot => const DriverSnapshot(),
@@ -120,53 +114,34 @@ Widget _buildWidget(
 // Provides the TelemetrySimulator to the widget subtree and delegates layout to _TelemetryBoard.
 
 class TelemetryPage extends StatelessWidget {
-    const TelemetryPage({
-        super.key,
-        this.sessionId,
-        this.drivers = const [],
-    });
+  const TelemetryPage({super.key, this.sessionId, this.drivers = const []});
 
-    final String? sessionId;
-    final List<Driver> drivers;
+  final String? sessionId;
+  final List<Driver> drivers;
 
-    
-    @override
-    Widget build(BuildContext context) {
-        return MultiProvider(
-            providers: [
-                ChangeNotifierProvider(
-                    create: (_) => TelemetrySimulator(),
-                ),
-                ChangeNotifierProvider(
-                    create: (_) => TelemetryPlaybackController(),
-                ),
-            ],
-            child: _TelemetryBoard(
-                sessionId: sessionId,
-                drivers: drivers,
-            ),
-        );
-    }
-
+  @override
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => TelemetrySimulator()),
+        ChangeNotifierProvider(create: (_) => TelemetryPlaybackController()),
+      ],
+      child: _TelemetryBoard(sessionId: sessionId, drivers: drivers),
+    );
+  }
 }
-
 
 // ─── Board — owns grid state ───────────────────────────────────────────────────
 
-
 class _TelemetryBoard extends StatefulWidget {
-    const _TelemetryBoard({
-        required this.sessionId,
-        required this.drivers,
-    });
+  const _TelemetryBoard({required this.sessionId, required this.drivers});
 
-    final String? sessionId;
-    final List<Driver> drivers;
+  final String? sessionId;
+  final List<Driver> drivers;
 
-    @override
-    State<_TelemetryBoard> createState() => _TelemetryBoardState();
+  @override
+  State<_TelemetryBoard> createState() => _TelemetryBoardState();
 }
-
 
 class _TelemetryBoardState extends State<_TelemetryBoard> {
   static const int _minCols = 5;
@@ -175,7 +150,7 @@ class _TelemetryBoardState extends State<_TelemetryBoard> {
   static const double _boardPaddingV = 12;
   static const int _defaultColSpan = 2;
   static const int _defaultRowSpan = 2;
-  
+
   late final List<GridItem> _items;
 
   @override
@@ -330,14 +305,9 @@ class _TelemetryBoardState extends State<_TelemetryBoard> {
         leading: AppButton(icon: Icons.arrow_back_rounded, onPressed: _goBack),
         title: Text('Telemetry', style: AppTextStyles.bodyBold()),
         actions: [
-          const Center(
-            child: _TelemetryPlaybackTimer(),
-          ),
+          const Center(child: _TelemetryPlaybackTimer()),
           const SizedBox(width: 12),
-          AppButton(
-            icon: Icons.add_rounded,
-            onPressed: _showAddSheet,
-          ),
+          AppButton(icon: Icons.add_rounded, onPressed: _showAddSheet),
         ],
       ),
       body: SingleChildScrollView(
@@ -421,32 +391,29 @@ class _WidgetPickerGrid extends StatelessWidget {
   }
 }
 
-
-
 class _TelemetryPlaybackTimer extends StatelessWidget {
-    const _TelemetryPlaybackTimer();
+  const _TelemetryPlaybackTimer();
 
-    @override
-    Widget build(BuildContext context) {
-        final playback =
-            context.watch<TelemetryPlaybackController>();
+  @override
+  Widget build(BuildContext context) {
+    final playback = context.watch<TelemetryPlaybackController>();
 
-        final elapsed = playback.elapsed;
-        final minutes = elapsed.inMinutes;
-        final seconds = elapsed.inSeconds % 60;
-        final tenths = (elapsed.inMilliseconds % 1000) ~/ 100;
+    final elapsed = playback.elapsed;
+    final minutes = elapsed.inMinutes;
+    final seconds = elapsed.inSeconds % 60;
+    final tenths = (elapsed.inMilliseconds % 1000) ~/ 100;
 
-        final time =
-            '${minutes.toString().padLeft(2, '0')}:'
-            '${seconds.toString().padLeft(2, '0')}.'
-            '$tenths';
+    final time =
+        '${minutes.toString().padLeft(2, '0')}:'
+        '${seconds.toString().padLeft(2, '0')}.'
+        '$tenths';
 
-        return Text(
-            time,
-            style: AppTextStyles.bodyBold().copyWith(
-                color: AppColors.green,
-                fontFeatures: const [],
-            ),
-        );
-    }
+    return Text(
+      time,
+      style: AppTextStyles.bodyBold().copyWith(
+        color: AppColors.green,
+        fontFeatures: const [],
+      ),
+    );
+  }
 }
