@@ -227,7 +227,6 @@ Widget build(BuildContext context) {
               constraints.maxWidth,
               constraints.maxHeight,
             );
-
             return Padding(
               padding: const EdgeInsets.all(12),
               child: Stack(
@@ -369,13 +368,19 @@ class _LargeSpeed extends StatelessWidget {
                       speed == null ? '—' : v.toInt().toString(),
                       textAlign: TextAlign.right,
                       style: AppTextStyles.display(color: AppColors.textPrimary)
-                          .copyWith(fontSize: 58, fontWeight: FontWeight.bold, letterSpacing: -3),
+                          .copyWith(
+                            fontSize: 58,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: -3,
+                          ),
                     ),
                   ),
                   const SizedBox(width: 6),
                   Text(
                     'km/h',
-                    style: AppTextStyles.caption(color: AppColors.textMuted).copyWith(fontSize: 13),
+                    style: AppTextStyles.caption(
+                      color: AppColors.textMuted,
+                    ).copyWith(fontSize: 13),
                   ),
                 ],
               ),
@@ -396,12 +401,16 @@ class _LargeSpeed extends StatelessWidget {
           children: [
             Text(
               'TOP ${data.maxSpeedLap.toInt()}',
-              style: AppTextStyles.caption(color: AppColors.textMuted).copyWith(fontSize: 9),
+              style: AppTextStyles.caption(
+                color: AppColors.textMuted,
+              ).copyWith(fontSize: 9),
             ),
             const Spacer(),
             Text(
               'AVG ${data.avgSpeedLap.toInt()}',
-              style: AppTextStyles.caption(color: AppColors.textMuted).copyWith(fontSize: 9),
+              style: AppTextStyles.caption(
+                color: AppColors.textMuted,
+              ).copyWith(fontSize: 9),
             ),
           ],
         ),
@@ -423,7 +432,9 @@ class _DrsChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.green : AppColors.textMuted.withValues(alpha: 0.40);
+    final color = active
+        ? AppColors.green
+        : AppColors.textMuted.withValues(alpha: 0.40);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -455,7 +466,9 @@ class _GearChip extends StatelessWidget {
       children: [
         Text(
           'G',
-          style: AppTextStyles.caption(color: AppColors.textMuted).copyWith(fontSize: 10),
+          style: AppTextStyles.caption(
+            color: AppColors.textMuted,
+          ).copyWith(fontSize: 10),
         ),
         const SizedBox(width: 2),
         TweenAnimationBuilder<double>(
@@ -463,7 +476,9 @@ class _GearChip extends StatelessWidget {
           duration: const Duration(milliseconds: 120),
           builder: (_, v, _) => Text(
             v.round().toString(),
-            style: AppTextStyles.bodyBold(color: AppColors.textPrimary).copyWith(fontSize: 14),
+            style: AppTextStyles.bodyBold(
+              color: AppColors.textPrimary,
+            ).copyWith(fontSize: 14),
           ),
         ),
       ],

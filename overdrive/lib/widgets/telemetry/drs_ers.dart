@@ -198,7 +198,6 @@ class _DrsErsState extends State<DrsErs> {
               constraints.maxWidth,
               constraints.maxHeight,
             );
-
             return Padding(
               padding: const EdgeInsets.all(12),
               child: mode == TelemetryMode.small

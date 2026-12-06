@@ -76,45 +76,45 @@ enum _WidgetType {
 }
 
 // Factory that instantiates the concrete telemetry widget for a given catalogue entry.
-Widget _buildWidget(_WidgetType type, {
-                    String? sessionId,
-                    List<Driver> drivers = const [],
+Widget _buildWidget(
+  _WidgetType type, {
+  String? sessionId,
+  List<Driver> drivers = const [],
 }) => switch (type) {
-      _WidgetType.speedometer => Speedometer(
-        sessionId:sessionId,
-        drivers: drivers,
-      ),
-      _WidgetType.gearRpm => GearRpm(
-        sessionId:sessionId,
-        drivers:drivers,
-      ),
-      _WidgetType.throttleBrake => ThrottleBrake(
-        sessionId: sessionId,
-        drivers: drivers,
-      ),
-      _WidgetType.lapDelta => const LapDelta(),
-      _WidgetType.drsErs => DrsErs(
-        sessionId: sessionId,
-        drivers: drivers,
-      ),
-      _WidgetType.gForce => const GForce(),
-      _WidgetType.sectorSplit => const SectorSplit(),
-      _WidgetType.driverSnapshot => const DriverSnapshot(),
-      _WidgetType.tireTemp => const TireTemps(),
-      _WidgetType.fuel => const FuelGauge(),
-      _WidgetType.weather => const Weather(),
-      _WidgetType.pitStrategy => const PitStrategy(),
-      _WidgetType.engine => const EngineTemps(),
-      _WidgetType.standings => const RaceStandings(),
-      _WidgetType.penalty => const Penalty(),
-      _WidgetType.damage => const Damage(),
-      _WidgetType.lapHistory => const LapHistory(),
-      _WidgetType.lapPosition => const LapPosition(),
-      _WidgetType.pedalTrace => const PedalTrace(),
-      _WidgetType.weatherForecast => const WeatherForecast(),
-      _WidgetType.weatherRadar => const WeatherRadar(),
-    };
-
+  _WidgetType.speedometer => Speedometer(
+    sessionId: sessionId,
+    drivers: drivers,
+  ),
+  _WidgetType.gearRpm => GearRpm(
+    sessionId: sessionId,
+    drivers: drivers,
+  ),
+  _WidgetType.throttleBrake => ThrottleBrake(
+    sessionId: sessionId,
+    drivers: drivers,
+  ),
+  _WidgetType.lapDelta => const LapDelta(),
+  _WidgetType.drsErs => DrsErs(
+    sessionId: sessionId,
+    drivers: drivers,
+  ),
+  _WidgetType.gForce => const GForce(),
+  _WidgetType.sectorSplit => const SectorSplit(),
+  _WidgetType.driverSnapshot => const DriverSnapshot(),
+  _WidgetType.tireTemp => const TireTemps(),
+  _WidgetType.fuel => const FuelGauge(),
+  _WidgetType.weather => const Weather(),
+  _WidgetType.pitStrategy => const PitStrategy(),
+  _WidgetType.engine => const EngineTemps(),
+  _WidgetType.standings => const RaceStandings(),
+  _WidgetType.penalty => const Penalty(),
+  _WidgetType.damage => const Damage(),
+  _WidgetType.lapHistory => const LapHistory(),
+  _WidgetType.lapPosition => const LapPosition(),
+  _WidgetType.pedalTrace => const PedalTrace(),
+  _WidgetType.weatherForecast => const WeatherForecast(),
+  _WidgetType.weatherRadar => const WeatherRadar(),
+};
 // ─── Page root — owns the simulator ──────────────────────────────────────────
 
 // Provides the TelemetrySimulator to the widget subtree and delegates layout to _TelemetryBoard.
@@ -256,18 +256,20 @@ class _TelemetryBoardState extends State<_TelemetryBoard> {
       return;
     }
     setState(() {
-      _items.add(GridItem(
-        id: '${type.name}_$_idCounter',
-        col: slot.col,
-        row: slot.row,
-        colSpan: _defaultColSpan,
-        rowSpan: _defaultRowSpan,
-        child: _buildWidget(
-          type, 
-          sessionId: widget.sessionId,
-          drivers: widget.drivers,
+      _items.add(
+        GridItem(
+          id: '${type.name}_$_idCounter',
+          col: slot.col,
+          row: slot.row,
+          colSpan: _defaultColSpan,
+          rowSpan: _defaultRowSpan,
+          child: _buildWidget(
+            type,
+            sessionId: widget.sessionId,
+            drivers: widget.drivers,
+          ),
         ),
-      ));
+      );
       _idCounter++;
     });
   }
@@ -325,20 +327,17 @@ class _TelemetryBoardState extends State<_TelemetryBoard> {
       appBar: AppBar(
         backgroundColor: AppColors.background,
         automaticallyImplyLeading: false,
-        leading: AppButton(
-          icon: Icons.arrow_back_rounded,
-          onPressed: _goBack,
-        ),
+        leading: AppButton(icon: Icons.arrow_back_rounded, onPressed: _goBack),
         title: Text('Telemetry', style: AppTextStyles.bodyBold()),
         actions: [
-            const Center(
-                child: _TelemetryPlaybackTimer(),
-            ),
-            const SizedBox(width: 12),
-            AppButton(
-                icon: Icons.add_rounded,
-                onPressed: _showAddSheet,
-            ),
+          const Center(
+            child: _TelemetryPlaybackTimer(),
+          ),
+          const SizedBox(width: 12),
+          AppButton(
+            icon: Icons.add_rounded,
+            onPressed: _showAddSheet,
+          ),
         ],
       ),
       body: SingleChildScrollView(

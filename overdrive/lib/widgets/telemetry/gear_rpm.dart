@@ -297,14 +297,23 @@ class _SmallGear extends StatelessWidget {
               builder: (_, v, _) => Text(
                 v.round().toString(),
                 style: AppTextStyles.display(color: AppColors.textPrimary)
-                    .copyWith(fontSize: 56, fontWeight: FontWeight.bold, letterSpacing: -3),
+                    .copyWith(
+                      fontSize: 56,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: -3,
+                    ),
               ),
             ),
           ),
         ),
         Row(
           children: [
-            Text('RPM', style: AppTextStyles.caption(color: AppColors.textMuted).copyWith(fontSize: 9)),
+            Text(
+              'RPM',
+              style: AppTextStyles.caption(
+                color: AppColors.textMuted,
+              ).copyWith(fontSize: 9),
+            ),
             const Spacer(),
             AnimatedDefaultTextStyle(
               duration: const Duration(milliseconds: 200),
@@ -354,7 +363,11 @@ class _LargeGear extends StatelessWidget {
               builder: (_, v, _) => Text(
                 v.round().toString(),
                 style: AppTextStyles.display(color: AppColors.textPrimary)
-                    .copyWith(fontSize: 80, fontWeight: FontWeight.bold, letterSpacing: -4),
+                    .copyWith(
+                      fontSize: 80,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: -4,
+                    ),
               ),
             ),
           ),
@@ -362,7 +375,12 @@ class _LargeGear extends StatelessWidget {
         // RPM label row
         Row(
           children: [
-            Text('RPM', style: AppTextStyles.caption(color: AppColors.textMuted).copyWith(fontSize: 9)),
+            Text(
+              'RPM',
+              style: AppTextStyles.caption(
+                color: AppColors.textMuted,
+              ).copyWith(fontSize: 9),
+            ),
             const Spacer(),
             AnimatedDefaultTextStyle(
               duration: const Duration(milliseconds: 200),
@@ -381,23 +399,27 @@ class _LargeGear extends StatelessWidget {
             borderRadius: BorderRadius.circular(4),
             child: SizedBox(
               height: 6,
-              child: Stack(children: [
-                Container(color: AppColors.surface),
-                // Redline zone
-                FractionallySizedBox(
-                  widthFactor: 1.0 - redlineFraction,
-                  alignment: Alignment.centerRight,
-                  child: Container(color: AppColors.red.withValues(alpha: 0.15)),
-                ),
-                FractionallySizedBox(
-                  widthFactor: f,
-                  alignment: Alignment.centerLeft,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    color: rpmColor,
+              child: Stack(
+                children: [
+                  Container(color: AppColors.surface),
+                  // Redline zone
+                  FractionallySizedBox(
+                    widthFactor: 1.0 - redlineFraction,
+                    alignment: Alignment.centerRight,
+                    child: Container(
+                      color: AppColors.red.withValues(alpha: 0.15),
+                    ),
                   ),
-                ),
-              ]),
+                  FractionallySizedBox(
+                    widthFactor: f,
+                    alignment: Alignment.centerLeft,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      color: rpmColor,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -408,12 +430,17 @@ class _LargeGear extends StatelessWidget {
               Container(
                 width: 5,
                 height: 5,
-                decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.red),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.red,
+                ),
               ),
               const SizedBox(width: 5),
               Text(
                 'REDLINE',
-                style: AppTextStyles.label(color: AppColors.red).copyWith(fontSize: 9, letterSpacing: 0.8),
+                style: AppTextStyles.label(
+                  color: AppColors.red,
+                ).copyWith(fontSize: 9, letterSpacing: 0.8),
               ),
             ],
           ),

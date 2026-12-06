@@ -322,7 +322,12 @@ class _LargePedals extends StatelessWidget {
 
 /// Compact single-line pedal: label | bar | value
 class _PedalRow extends StatelessWidget {
-  const _PedalRow({required this.label, required this.value, required this.color, required this.barHeight});
+  const _PedalRow({
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.barHeight,
+  });
   final String label;
   final double value;
   final Color color;
@@ -334,7 +339,12 @@ class _PedalRow extends StatelessWidget {
       children: [
         SizedBox(
           width: 30,
-          child: Text(label, style: AppTextStyles.caption(color: AppColors.textMuted).copyWith(fontSize: 9)),
+          child: Text(
+            label,
+            style: AppTextStyles.caption(
+              color: AppColors.textMuted,
+            ).copyWith(fontSize: 9),
+          ),
         ),
         Expanded(
           child: TelemetryBar(
@@ -353,7 +363,9 @@ class _PedalRow extends StatelessWidget {
             builder: (_, v, _) => Text(
               '${v.toInt()}%',
               textAlign: TextAlign.right,
-              style: AppTextStyles.caption(color: color).copyWith(fontSize: 10, fontWeight: FontWeight.w600),
+              style: AppTextStyles.caption(
+                color: color,
+              ).copyWith(fontSize: 10, fontWeight: FontWeight.w600),
             ),
           ),
         ),
@@ -364,7 +376,11 @@ class _PedalRow extends StatelessWidget {
 
 /// Full-width pedal block with label + percentage above a tall bar
 class _PedalBlock extends StatelessWidget {
-  const _PedalBlock({required this.label, required this.value, required this.color});
+  const _PedalBlock({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
   final String label;
   final double value;
   final Color color;
@@ -376,7 +392,12 @@ class _PedalBlock extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text(label, style: AppTextStyles.caption(color: AppColors.textMuted).copyWith(fontSize: 9, letterSpacing: 0.5)),
+            Text(
+              label,
+              style: AppTextStyles.caption(
+                color: AppColors.textMuted,
+              ).copyWith(fontSize: 9, letterSpacing: 0.5),
+            ),
             const Spacer(),
             SizedBox(
               width: 52,
@@ -386,7 +407,9 @@ class _PedalBlock extends StatelessWidget {
                 builder: (_, v, _) => Text(
                   '${v.toInt()}%',
                   textAlign: TextAlign.right,
-                  style: AppTextStyles.bodyBold(color: color).copyWith(fontSize: 15),
+                  style: AppTextStyles.bodyBold(
+                    color: color,
+                  ).copyWith(fontSize: 15),
                 ),
               ),
             ),
