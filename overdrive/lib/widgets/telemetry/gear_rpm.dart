@@ -16,6 +16,9 @@ import 'telemetry_mock_data.dart';
 import 'telemetry_widget_menu.dart';
 import 'telemetry_widget_style.dart';
 
+import '../../core/di/telemetry_di.dart';
+import '../../domain/championship/driver.dart';
+import 'telemetry_playback_controller.dart';
 // ── RPM thresholds — redline at 13 500; absolute max at 15 000 rpm ──────────
 
 const int _kRpmRedline = 13500;
@@ -28,8 +31,16 @@ Color _rpmColor(int rpm) {
 }
 
 class GearRpm extends StatefulWidget {
-  const GearRpm({this.initialDriverId = 'VER', super.key});
+  const GearRpm({
+    this.initialDriverId = 'VER',
+    this.sessionId,
+    this.drivers = const [],
+    super.key,
+  });
+
   final String initialDriverId;
+  final String? sessionId;
+  final List<Driver> drivers;
 
   @override
   State<GearRpm> createState() => _GearRpmState();
@@ -38,19 +49,130 @@ class GearRpm extends StatefulWidget {
 class _GearRpmState extends State<GearRpm> {
   late String _driverId;
 
+  final TelemetryDependencyProvider _telemetryProvider =
+      TelemetryDependencyProvider();
+
+  List<dynamic> _samples = [];
+  int _loadRequestId = 0;
+
+  int? get _selectedDriverNumber {
+    final searchTerm = switch (_driverId) {
+      'VER' => 'verstappen',
+      'LEC' => 'leclerc',
+      'NOR' => 'norris',
+      _ => _driverId.toLowerCase(),
+    };
+
+    for (final driver in widget.drivers) {
+      if (driver.fullName.toLowerCase().contains(searchTerm)) {
+        return driver.driverNumber;
+      }
+    }
+
+    return null;
+  }
+
   @override
   void initState() {
     super.initState();
     _driverId = widget.initialDriverId;
+    _loadApiEngine();
+  }
+
+  @override
+  void didUpdateWidget(covariant GearRpm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.sessionId != widget.sessionId ||
+        oldWidget.drivers != widget.drivers) {
+      _loadApiEngine();
+    }
+  }
+
+  Future<void> _loadApiEngine() async {
+    final requestId = ++_loadRequestId;
+    final sessionId = widget.sessionId;
+    final driverNumber = _selectedDriverNumber;
+
+    debugPrint('[GearRpm] sessionId: $sessionId');
+    debugPrint('[GearRpm] driverNumber: $driverNumber');
+
+    if (sessionId == null || sessionId.isEmpty || driverNumber == null) {
+      setState(() {
+        _samples = [];
+      });
+      return;
+    }
+
+    setState(() {
+      _samples = [];
+    });
+
+    try {
+      final telemetry = await _telemetryProvider.getTelemetryEngineUseCase(
+        sessionId: sessionId,
+        driverNumber: driverNumber,
+      );
+
+      if (!mounted || requestId != _loadRequestId) {
+        return;
+      }
+
+      if (telemetry.isEmpty) {
+        setState(() {
+          _samples = [];
+        });
+        return;
+      }
+
+      final samples = [...telemetry];
+
+      samples.sort((a, b) {
+        final timeA = a.timestamp ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final timeB = b.timestamp ?? DateTime.fromMillisecondsSinceEpoch(0);
+
+        return timeA.compareTo(timeB);
+      });
+
+      final playback = context.read<TelemetryPlaybackController>();
+
+      playback.startIfNeeded(
+        TelemetryPlaybackController.parseTimestamp(samples.first.timestamp),
+      );
+
+      setState(() {
+        _samples = samples;
+      });
+    } catch (error) {
+      if (!mounted || requestId != _loadRequestId) {
+        return;
+      }
+
+      setState(() {
+        _samples = [];
+      });
+
+      debugPrint('[GearRpm] Error loading engine telemetry: $error');
+    }
+  }
+
+  @override
+  void dispose() {
+    _loadRequestId++;
+    super.dispose();
   }
 
   void _showMenu(BuildContext context) {
     final actions = TelemetryItemActions.maybeOf(context);
+
     showTelemetryWidgetMenu(
       context,
       widgetLabel: 'Gear & RPM',
       currentDriverId: _driverId,
-      onDriverSelected: (id) => setState(() => _driverId = id),
+      onDriverSelected: (id) {
+        setState(() => _driverId = id);
+        _loadApiEngine();
+      },
       onReset: actions?.onReset,
       onRemove: actions?.onRemove,
     );
@@ -58,8 +180,20 @@ class _GearRpmState extends State<GearRpm> {
 
   @override
   Widget build(BuildContext context) {
-    final data = context.watch<TelemetrySimulator>().getSnapshot(_driverId);
-    final rpmColor = _rpmColor(data.rpm);
+    final mockData = context.watch<TelemetrySimulator>().getSnapshot(_driverId);
+
+    // Use the shared playback timeline to select synchronized telemetry.
+    final playback = context.watch<TelemetryPlaybackController>();
+
+    final apiSample = playback.sampleAt<dynamic>(
+      _samples,
+      (sample) => TelemetryPlaybackController.parseTimestamp(sample.timestamp),
+    );
+
+    // Use API values when available; otherwise retain the existing mock.
+    final gear = apiSample?.gear ?? mockData.gear;
+    final rpm = apiSample?.rpm?.round() ?? mockData.rpm;
+    final rpmColor = _rpmColor(rpm);
 
     return GestureDetector(
       onTap: () => _showMenu(context),
@@ -70,18 +204,23 @@ class _GearRpmState extends State<GearRpm> {
               constraints.maxWidth,
               constraints.maxHeight,
             );
+
             return Padding(
               padding: const EdgeInsets.all(12),
               child: mode == TelemetryMode.small
                   ? _SmallGear(
-                      data: data,
+                      data: mockData,
                       driverId: _driverId,
                       rpmColor: rpmColor,
+                      gear: gear,
+                      rpm: rpm,
                     )
                   : _LargeGear(
-                      data: data,
+                      data: mockData,
                       driverId: _driverId,
                       rpmColor: rpmColor,
+                      gear: gear,
+                      rpm: rpm,
                     ),
             );
           },
@@ -98,10 +237,14 @@ class _SmallGear extends StatelessWidget {
     required this.data,
     required this.driverId,
     required this.rpmColor,
+    required this.gear,
+    required this.rpm,
   });
   final TelemetrySnapshot data;
   final String driverId;
   final Color rpmColor;
+  final int gear;
+  final int rpm;
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +255,7 @@ class _SmallGear extends StatelessWidget {
         Expanded(
           child: Center(
             child: TweenAnimationBuilder<double>(
-              tween: Tween<double>(end: data.gear.toDouble()),
+              tween: Tween<double>(end: gear.toDouble()),
               duration: const Duration(milliseconds: 120),
               builder: (_, v, _) => Text(
                 v.round().toString(),
@@ -140,12 +283,12 @@ class _SmallGear extends StatelessWidget {
               style: AppTextStyles.caption(
                 color: rpmColor,
               ).copyWith(fontSize: 9, fontWeight: FontWeight.w600),
-              child: Text('${(data.rpm / 1000).toStringAsFixed(1)}k'),
+              child: Text('${(rpm / 1000).toStringAsFixed(1)}k'),
             ),
           ],
         ),
         const SizedBox(height: 4),
-        TelemetryBar(fraction: data.rpm / _kRpmMax, color: rpmColor),
+        TelemetryBar(fraction: rpm / _kRpmMax, color: rpmColor),
       ],
     );
   }
@@ -158,16 +301,20 @@ class _LargeGear extends StatelessWidget {
     required this.data,
     required this.driverId,
     required this.rpmColor,
+    required this.gear,
+    required this.rpm,
   });
   final TelemetrySnapshot data;
   final String driverId;
   final Color rpmColor;
+  final int gear;
+  final int rpm;
 
   @override
   Widget build(BuildContext context) {
-    final rpmFraction = data.rpm / _kRpmMax;
+    final rpmFraction = rpm / _kRpmMax;
     final redlineFraction = _kRpmRedline / _kRpmMax;
-    final isRedline = data.rpm >= _kRpmRedline;
+    final isRedline = rpm >= _kRpmRedline;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -176,7 +323,7 @@ class _LargeGear extends StatelessWidget {
         Expanded(
           child: Center(
             child: TweenAnimationBuilder<double>(
-              tween: Tween<double>(end: data.gear.toDouble()),
+              tween: Tween<double>(end: gear.toDouble()),
               duration: const Duration(milliseconds: 120),
               builder: (_, v, _) => Text(
                 v.round().toString(),
@@ -205,7 +352,7 @@ class _LargeGear extends StatelessWidget {
               style: AppTextStyles.caption(
                 color: rpmColor,
               ).copyWith(fontSize: 9, fontWeight: FontWeight.w600),
-              child: Text('${data.rpm}  /  $_kRpmRedline'),
+              child: Text('$rpm  /  $_kRpmRedline'),
             ),
           ],
         ),

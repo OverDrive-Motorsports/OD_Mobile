@@ -41,6 +41,8 @@ import '../../widgets/telemetry/tire_temps.dart';
 import '../../widgets/telemetry/weather.dart';
 import 'grid/grid_board.dart';
 import 'grid/grid_item.dart';
+import '../../domain/championship/driver.dart';
+import '../../widgets/telemetry/telemetry_playback_controller.dart';
 
 // ─── Widget catalogue ─────────────────────────────────────────────────────────
 
@@ -74,12 +76,22 @@ enum _WidgetType {
 }
 
 // Factory that instantiates the concrete telemetry widget for a given catalogue entry.
-Widget _buildWidget(_WidgetType type) => switch (type) {
-  _WidgetType.speedometer => const Speedometer(),
-  _WidgetType.gearRpm => const GearRpm(),
-  _WidgetType.throttleBrake => const ThrottleBrake(),
+Widget _buildWidget(
+  _WidgetType type, {
+  String? sessionId,
+  List<Driver> drivers = const [],
+}) => switch (type) {
+  _WidgetType.speedometer => Speedometer(
+    sessionId: sessionId,
+    drivers: drivers,
+  ),
+  _WidgetType.gearRpm => GearRpm(sessionId: sessionId, drivers: drivers),
+  _WidgetType.throttleBrake => ThrottleBrake(
+    sessionId: sessionId,
+    drivers: drivers,
+  ),
   _WidgetType.lapDelta => const LapDelta(),
-  _WidgetType.drsErs => const DrsErs(),
+  _WidgetType.drsErs => DrsErs(sessionId: sessionId, drivers: drivers),
   _WidgetType.gForce => const GForce(),
   _WidgetType.sectorSplit => const SectorSplit(),
   _WidgetType.driverSnapshot => const DriverSnapshot(),
@@ -97,18 +109,24 @@ Widget _buildWidget(_WidgetType type) => switch (type) {
   _WidgetType.weatherForecast => const WeatherForecast(),
   _WidgetType.weatherRadar => const WeatherRadar(),
 };
-
 // ─── Page root — owns the simulator ──────────────────────────────────────────
 
 // Provides the TelemetrySimulator to the widget subtree and delegates layout to _TelemetryBoard.
+
 class TelemetryPage extends StatelessWidget {
-  const TelemetryPage({super.key});
+  const TelemetryPage({super.key, this.sessionId, this.drivers = const []});
+
+  final String? sessionId;
+  final List<Driver> drivers;
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => TelemetrySimulator(),
-      child: const _TelemetryBoard(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => TelemetrySimulator()),
+        ChangeNotifierProvider(create: (_) => TelemetryPlaybackController()),
+      ],
+      child: _TelemetryBoard(sessionId: sessionId, drivers: drivers),
     );
   }
 }
@@ -116,7 +134,10 @@ class TelemetryPage extends StatelessWidget {
 // ─── Board — owns grid state ───────────────────────────────────────────────────
 
 class _TelemetryBoard extends StatefulWidget {
-  const _TelemetryBoard();
+  const _TelemetryBoard({required this.sessionId, required this.drivers});
+
+  final String? sessionId;
+  final List<Driver> drivers;
 
   @override
   State<_TelemetryBoard> createState() => _TelemetryBoardState();
@@ -130,16 +151,26 @@ class _TelemetryBoardState extends State<_TelemetryBoard> {
   static const int _defaultColSpan = 2;
   static const int _defaultRowSpan = 2;
 
-  final List<GridItem> _items = [
-    GridItem(
-      id: 'speedometer_0',
-      col: 0,
-      row: 0,
-      colSpan: _defaultColSpan,
-      rowSpan: _defaultRowSpan,
-      child: const Speedometer(),
-    ),
-  ];
+  late final List<GridItem> _items;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _items = [
+      GridItem(
+        id: 'speedometer_0',
+        col: 0,
+        row: 0,
+        colSpan: _defaultColSpan,
+        rowSpan: _defaultRowSpan,
+        child: Speedometer(
+          sessionId: widget.sessionId,
+          drivers: widget.drivers,
+        ),
+      ),
+    ];
+  }
 
   int _idCounter = 1;
   final ScrollController _verticalScroll = ScrollController();
@@ -207,7 +238,11 @@ class _TelemetryBoardState extends State<_TelemetryBoard> {
           row: slot.row,
           colSpan: _defaultColSpan,
           rowSpan: _defaultRowSpan,
-          child: _buildWidget(type),
+          child: _buildWidget(
+            type,
+            sessionId: widget.sessionId,
+            drivers: widget.drivers,
+          ),
         ),
       );
       _idCounter++;
@@ -269,7 +304,11 @@ class _TelemetryBoardState extends State<_TelemetryBoard> {
         automaticallyImplyLeading: false,
         leading: AppButton(icon: Icons.arrow_back_rounded, onPressed: _goBack),
         title: Text('Telemetry', style: AppTextStyles.bodyBold()),
-        actions: [AppButton(icon: Icons.add_rounded, onPressed: _showAddSheet)],
+        actions: [
+          const Center(child: _TelemetryPlaybackTimer()),
+          const SizedBox(width: 12),
+          AppButton(icon: Icons.add_rounded, onPressed: _showAddSheet),
+        ],
       ),
       body: SingleChildScrollView(
         controller: _verticalScroll,
@@ -348,6 +387,33 @@ class _WidgetPickerGrid extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _TelemetryPlaybackTimer extends StatelessWidget {
+  const _TelemetryPlaybackTimer();
+
+  @override
+  Widget build(BuildContext context) {
+    final playback = context.watch<TelemetryPlaybackController>();
+
+    final elapsed = playback.elapsed;
+    final minutes = elapsed.inMinutes;
+    final seconds = elapsed.inSeconds % 60;
+    final tenths = (elapsed.inMilliseconds % 1000) ~/ 100;
+
+    final time =
+        '${minutes.toString().padLeft(2, '0')}:'
+        '${seconds.toString().padLeft(2, '0')}.'
+        '$tenths';
+
+    return Text(
+      time,
+      style: AppTextStyles.bodyBold().copyWith(
+        color: AppColors.green,
+        fontFeatures: const [],
+      ),
     );
   }
 }
