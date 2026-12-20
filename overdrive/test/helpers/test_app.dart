@@ -10,12 +10,20 @@
 // ignore_for_file: depend_on_referenced_packages
 
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:overdrive/core/navigation/app_routes.dart';
 import 'package:overdrive/core/theme/app_theme.dart';
 import 'package:overdrive/widgets/telemetry/telemetry_mock_data.dart';
+import 'package:overdrive/widgets/telemetry/telemetry_playback_controller.dart';
 import 'package:provider/provider.dart';
+
+void _ensureTestEnvironment() {
+  if (!dotenv.isInitialized) {
+    dotenv.testLoad(fileInput: 'GATEWAY_BASE_URL=http://localhost:3000');
+  }
+}
 
 /// Pumps a themed Material app around the widget under test.
 Future<void> pumpTestApp(
@@ -25,6 +33,7 @@ Future<void> pumpTestApp(
   RouteFactory? onGenerateRoute,
   NavigatorObserver? navigatorObserver,
 }) async {
+  _ensureTestEnvironment();
   GoogleFonts.config.allowRuntimeFetching = false;
 
   Route<dynamic>? resolveRoute(RouteSettings settings) {
@@ -58,6 +67,7 @@ Future<void> pumpRoutedTestApp(
   WidgetTester tester, {
   String initialRoute = AppRoutes.home,
 }) async {
+  _ensureTestEnvironment();
   GoogleFonts.config.allowRuntimeFetching = false;
 
   await tester.pumpWidget(
@@ -75,18 +85,27 @@ Future<void> pumpRoutedTestApp(
 /// sized to force [TelemetryMode.large] (>=155x155) or [TelemetryMode.small]
 /// otherwise. Uses `create:` (not `.value`) so the simulator's 200ms ticker
 /// is disposed automatically when the widget tree is torn down after each
-/// test, instead of leaking a pending Timer.
+/// test, instead of leaking a pending Timer. A playback controller is also
+/// provided because live telemetry widgets subscribe to its shared clock.
 Future<void> pumpTelemetryTestApp(
   WidgetTester tester,
   Widget child, {
   double width = 320,
   double height = 320,
 }) async {
+  _ensureTestEnvironment();
   GoogleFonts.config.allowRuntimeFetching = false;
 
   await tester.pumpWidget(
-    ChangeNotifierProvider<TelemetrySimulator>(
-      create: (_) => TelemetrySimulator(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<TelemetrySimulator>(
+          create: (_) => TelemetrySimulator(),
+        ),
+        ChangeNotifierProvider<TelemetryPlaybackController>(
+          create: (_) => TelemetryPlaybackController(),
+        ),
+      ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: AppTheme.darkTheme,

@@ -46,9 +46,6 @@ class _ThrottleBrakeState extends State<ThrottleBrake> {
 
   List<dynamic> _samples = [];
 
-  bool _isLoading = false;
-  String? _apiError;
-
   int _loadRequestId = 0;
 
   int? get _selectedDriverNumber {
@@ -96,16 +93,12 @@ class _ThrottleBrakeState extends State<ThrottleBrake> {
     if (sessionId == null || sessionId.isEmpty || driverNumber == null) {
       setState(() {
         _samples = [];
-        _isLoading = false;
-        _apiError = null;
       });
       return;
     }
 
     setState(() {
       _samples = [];
-      _isLoading = true;
-      _apiError = null;
     });
 
     try {
@@ -121,8 +114,6 @@ class _ThrottleBrakeState extends State<ThrottleBrake> {
       if (telemetry.isEmpty) {
         setState(() {
           _samples = [];
-          _isLoading = false;
-          _apiError = 'No engine data';
         });
         return;
       }
@@ -144,8 +135,6 @@ class _ThrottleBrakeState extends State<ThrottleBrake> {
 
       setState(() {
         _samples = samples;
-        _isLoading = false;
-        _apiError = null;
       });
     } catch (error) {
       if (!mounted || requestId != _loadRequestId) {
@@ -154,8 +143,6 @@ class _ThrottleBrakeState extends State<ThrottleBrake> {
 
       setState(() {
         _samples = [];
-        _isLoading = false;
-        _apiError = 'API unavailable';
       });
 
       debugPrint('[ThrottleBrake] Error loading engine telemetry: $error');

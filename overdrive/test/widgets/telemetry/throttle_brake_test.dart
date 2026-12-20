@@ -22,7 +22,7 @@ void main() {
         await pumpTelemetryTestApp(tester, const ThrottleBrake());
 
         expect(find.text('PEDALS'), findsOneWidget);
-        expect(find.text('LEC'), findsOneWidget);
+        expect(find.text('VER'), findsOneWidget);
         expect(find.text('THROTTLE'), findsOneWidget);
         expect(find.text('BRAKE'), findsOneWidget);
       },

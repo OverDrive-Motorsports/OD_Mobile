@@ -109,7 +109,7 @@ class TelemetryGatewayClient {
   }) async {
     final data = await _getList(
       '/sessions/$sessionId/drivers/$driverNumber/telemetry/speed',
-      queryParameters: {if (lapNumber != null) 'lapNumber': lapNumber},
+      queryParameters: {'lapNumber': ?lapNumber},
     );
 
     return data
@@ -128,7 +128,7 @@ class TelemetryGatewayClient {
   }) async {
     final data = await _getList(
       '/sessions/$sessionId/drivers/$driverNumber/telemetry/engine',
-      queryParameters: {if (lapNumber != null) 'lapNumber': lapNumber},
+      queryParameters: {'lapNumber': ?lapNumber},
     );
 
     return data
@@ -147,7 +147,7 @@ class TelemetryGatewayClient {
   }) async {
     final data = await _getList(
       '/sessions/$sessionId/drivers/$driverNumber/telemetry/location',
-      queryParameters: {if (lapNumber != null) 'lapNumber': lapNumber},
+      queryParameters: {'lapNumber': ?lapNumber},
     );
 
     return data
@@ -176,7 +176,7 @@ class TelemetryGatewayClient {
     int? lapNumber,
   }) async {
     final queryParameters = <String, dynamic>{
-      if (driverNumber != null) 'driverNumber': driverNumber,
+      'driverNumber': ?driverNumber,
       'lapNumber': ?lapNumber,
     };
 
@@ -194,8 +194,8 @@ class TelemetryGatewayClient {
     int? lapNumber,
   }) async {
     final queryParameters = <String, dynamic>{
-      if (driverNumber != null) 'driverNumber': driverNumber,
-      if (lapNumber != null) 'lapNumber': lapNumber,
+      'driverNumber': ?driverNumber,
+      'lapNumber': ?lapNumber,
     };
 
     final token = await _secureStorage.read(key: 'od_access_token');
@@ -237,9 +237,7 @@ class TelemetryGatewayClient {
     required String sessionId,
     int? driverNumber,
   }) async {
-    final queryParameters = <String, dynamic>{
-      if (driverNumber != null) 'driverNumber': driverNumber,
-    };
+    final queryParameters = <String, dynamic>{'driverNumber': ?driverNumber};
 
     final data = await _getList(
       '/sessions/$sessionId/race/stints',
@@ -253,9 +251,7 @@ class TelemetryGatewayClient {
     required String sessionId,
     int? driverNumber,
   }) async {
-    final queryParameters = <String, dynamic>{
-      if (driverNumber != null) 'driverNumber': driverNumber,
-    };
+    final queryParameters = <String, dynamic>{'driverNumber': ?driverNumber};
 
     final data = await _getList(
       '/sessions/$sessionId/race/pitstops',
@@ -314,9 +310,7 @@ class TelemetryGatewayClient {
     required String sessionId,
     int? driverNumber,
   }) async {
-    final queryParameters = <String, dynamic>{
-      if (driverNumber != null) 'driverNumber': driverNumber,
-    };
+    final queryParameters = <String, dynamic>{'driverNumber': ?driverNumber};
 
     final data = await _getList(
       '/sessions/$sessionId/race/radio',
@@ -330,9 +324,7 @@ class TelemetryGatewayClient {
     required String sessionId,
     int? driverNumber,
   }) async {
-    final queryParameters = <String, dynamic>{
-      if (driverNumber != null) 'driverNumber': driverNumber,
-    };
+    final queryParameters = <String, dynamic>{'driverNumber': ?driverNumber};
 
     return _get(
       '/sessions/$sessionId/race/replay',

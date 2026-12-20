@@ -52,11 +52,6 @@ class _GearRpmState extends State<GearRpm> {
   final TelemetryDependencyProvider _telemetryProvider =
       TelemetryDependencyProvider();
 
-  int? _apiGear;
-  int? _apiRpm;
-  bool _isLoading = false;
-  String? _apiError;
-
   List<dynamic> _samples = [];
   int _loadRequestId = 0;
 
@@ -105,20 +100,12 @@ class _GearRpmState extends State<GearRpm> {
     if (sessionId == null || sessionId.isEmpty || driverNumber == null) {
       setState(() {
         _samples = [];
-        _apiGear = null;
-        _apiRpm = null;
-        _isLoading = false;
-        _apiError = null;
       });
       return;
     }
 
     setState(() {
       _samples = [];
-      _apiGear = null;
-      _apiRpm = null;
-      _isLoading = true;
-      _apiError = null;
     });
 
     try {
@@ -134,8 +121,6 @@ class _GearRpmState extends State<GearRpm> {
       if (telemetry.isEmpty) {
         setState(() {
           _samples = [];
-          _isLoading = false;
-          _apiError = 'No engine data';
         });
         return;
       }
@@ -157,8 +142,6 @@ class _GearRpmState extends State<GearRpm> {
 
       setState(() {
         _samples = samples;
-        _isLoading = false;
-        _apiError = null;
       });
     } catch (error) {
       if (!mounted || requestId != _loadRequestId) {
@@ -167,10 +150,6 @@ class _GearRpmState extends State<GearRpm> {
 
       setState(() {
         _samples = [];
-        _apiGear = null;
-        _apiRpm = null;
-        _isLoading = false;
-        _apiError = 'API unavailable';
       });
 
       debugPrint('[GearRpm] Error loading engine telemetry: $error');
@@ -373,7 +352,7 @@ class _LargeGear extends StatelessWidget {
               style: AppTextStyles.caption(
                 color: rpmColor,
               ).copyWith(fontSize: 9, fontWeight: FontWeight.w600),
-              child: Text('${rpm}  /  $_kRpmRedline'),
+              child: Text('$rpm  /  $_kRpmRedline'),
             ),
           ],
         ),

@@ -11,10 +11,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:overdrive/domain/championship/session.dart';
 import 'package:overdrive/pages/championship/championship_data_loader.dart';
 import 'package:overdrive/pages/championship/championship_page.dart';
 import 'package:overdrive/services/championship/championship_data.dart';
 import 'package:overdrive/services/championship/championship_enums.dart';
+import 'package:overdrive/services/championship/championship_loaded_data.dart';
 import 'package:overdrive/services/championship/championship_mock_data.dart';
 
 import '../helpers/test_app.dart';
@@ -32,6 +34,30 @@ class FakeChampionshipDataLoader extends ChampionshipDataLoader {
   Future<ChampionshipData> load(String championshipCode) {
     requestedCodes.add(championshipCode);
     return handler(championshipCode);
+  }
+
+  @override
+  Future<ChampionshipLoadedData> loadWithSession(
+    String championshipCode,
+  ) async {
+    requestedCodes.add(championshipCode);
+    final data = await handler(championshipCode);
+    return ChampionshipLoadedData(
+      championshipData: data,
+      session: const Session(
+        sessionId: 'test-session',
+        eventId: 'test-event',
+        type: 'RACE',
+        status: 'SCHEDULED',
+      ),
+      drivers: const [],
+    );
+  }
+}
+
+Future<void> pumpChampionshipPage(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
   }
 }
 
@@ -55,7 +81,7 @@ void main() {
 
       completer.complete(championshipFormula1Mock);
 
-      await tester.pumpAndSettle();
+      await pumpChampionshipPage(tester);
 
       expect(find.byType(CircularProgressIndicator), findsNothing);
 
@@ -76,7 +102,7 @@ void main() {
         ChampionshipPage(data: championshipFormula1Mock, dataLoader: loader),
       );
 
-      await tester.pumpAndSettle();
+      await pumpChampionshipPage(tester);
 
       final String expectedHeadline;
 
@@ -112,7 +138,7 @@ void main() {
         ChampionshipPage(data: championshipFormula1Mock, dataLoader: loader),
       );
 
-      await tester.pumpAndSettle();
+      await pumpChampionshipPage(tester);
 
       expect(
         find.text('Impossible de charger le championnat.'),
@@ -123,12 +149,17 @@ void main() {
 
       expect(find.text('Réessayer'), findsOneWidget);
 
-      expect(loader.requestedCodes, [championshipFormula1Mock.id]);
+      expect(loader.requestedCodes, [
+        championshipFormula1Mock.id,
+        championshipFormula1Mock.id,
+      ]);
 
       await tester.tap(find.text('Réessayer'));
-      await tester.pumpAndSettle();
+      await pumpChampionshipPage(tester);
 
       expect(loader.requestedCodes, [
+        championshipFormula1Mock.id,
+        championshipFormula1Mock.id,
         championshipFormula1Mock.id,
         championshipFormula1Mock.id,
       ]);
@@ -157,7 +188,7 @@ void main() {
         ChampionshipPage(data: nonF1Data, dataLoader: loader),
       );
 
-      await tester.pumpAndSettle();
+      await pumpChampionshipPage(tester);
 
       expect(find.text(nonF1Data.name), findsOneWidget);
       expect(find.text(nonF1Data.replays.label), findsOneWidget);
