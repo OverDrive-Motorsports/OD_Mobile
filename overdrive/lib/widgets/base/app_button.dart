@@ -3,49 +3,39 @@
  ## OverDrive 2026
  ## All Technical rights reserved
  ##
- ## app_button.dart - Reusable button component in primary, secondary, and danger variants.
+ ## app_button.dart - Pill button in gold, grey, glass and danger styles.
  ##
  */
 
-import 'package:cupertino_liquid_glass/cupertino_liquid_glass.dart';
+import 'dart:ui';
+
 import 'package:flutter/cupertino.dart';
 
 import '../../core/theme/app_theme.dart';
 
-// ── Glass theme — "Moyen — gris" ─────────────────────────────────────────
+enum AppButtonStyle {
+  gold,
+  grey,
+  glass,
+  danger,
+}
 
-const _kBorderColor = Color(0x28888888);
-const _kBorderColorPressed = Color(0x40888888);
-const _kFillColor = Color(0x12888888);
-
-final _kButtonTheme = LiquidGlassThemeData.dark().copyWith(
-  tintOpacity: 0.14,
-  blurSigma: 22.0,
-  noiseOpacity: 0.0,
-  specularOpacity: 0.08,
-  vibrancyIntensity: 0.04,
-  edgeLightColor: _kBorderColor,
-  edgeShadowColor: _kBorderColor,
-);
-
-final _kButtonThemePressed = LiquidGlassThemeData.dark().copyWith(
-  tintOpacity: 0.20,
-  blurSigma: 22.0,
-  noiseOpacity: 0.0,
-  specularOpacity: 0.12,
-  vibrancyIntensity: 0.06,
-  edgeLightColor: _kBorderColorPressed,
-  edgeShadowColor: _kBorderColorPressed,
-);
+enum AppButtonSize {
+  regular,
+  compact,
+}
 
 // ── AppButton ─────────────────────────────────────────────────────────────
 
-/// Shared liquid-glass button for labeled or icon-only actions (pass [icon] without [label] for the compact variant).
+/// Pill button. Gold by default: use it for the main action of the screen.
 class AppButton extends StatefulWidget {
   const AppButton({
     this.label,
     required this.onPressed,
     this.icon,
+    this.style = AppButtonStyle.gold,
+    this.size = AppButtonSize.regular,
+    this.semanticLabel,
     this.isLoading = false,
     this.fullWidth = false,
     super.key,
@@ -59,6 +49,9 @@ class AppButton extends StatefulWidget {
   final IconData? icon;
   final bool isLoading;
   final bool fullWidth;
+  final AppButtonStyle style;
+  final AppButtonSize size;
+  final String? semanticLabel;
 
   @override
   State<AppButton> createState() => _AppButtonState();
@@ -73,23 +66,31 @@ class _AppButtonState extends State<AppButton>
   bool get _isDisabled => widget.onPressed == null || widget.isLoading;
   bool get _isIconOnly => widget.label == null;
 
+  bool get _isCompact =>
+      widget.size == AppButtonSize.compact ||
+      widget.style == AppButtonStyle.glass;
+
+  double get _height => _isCompact ? 44 : 52;
+
+  double get _horizontalPadding => _isCompact ? 16 : 20;
+
+  TextStyle _textStyle(Color color) => _isCompact
+      ? AppTextStyles.buttonLabelCompact(color: color)
+      : AppTextStyles.buttonLabel(color: color);
+
   @override
   void initState() {
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 90),
-      reverseDuration: const Duration(milliseconds: 220),
+      duration: const Duration(milliseconds: 180),
     );
-    _scale = Tween<double>(
-      begin: 1.0,
-      end: 0.94,
-    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOut));
-    // Brightness goes from 0 (normal) → -0.06 (slightly dimmed) on press.
-    _brightness = Tween<double>(
-      begin: 0.0,
-      end: -0.06,
-    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOut));
+    final curve = CurvedAnimation(
+      parent: _ctrl,
+      curve: const Cubic(0.2, 0.8, 0.2, 1),
+    );
+    _scale = Tween<double>(begin: 1.0, end: 0.965).animate(curve);
+    _brightness = Tween<double>(begin: 0.0, end: -0.12).animate(curve);
   }
 
   @override
@@ -108,12 +109,48 @@ class _AppButtonState extends State<AppButton>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedOpacity(
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOut,
-      opacity: _isDisabled ? 0.38 : 1.0,
-      child: SizedBox(
-        width: widget.fullWidth ? double.infinity : null,
+    final look = _lookFor(context, widget.style);
+    final radius = BorderRadius.circular(_height / 2);
+
+    Widget button = Container(
+      height: _height,
+      width: _isIconOnly
+          ? _height
+          : (widget.fullWidth ? double.infinity : null),
+      padding: _isIconOnly
+          ? EdgeInsets.zero
+          : EdgeInsets.symmetric(horizontal: _horizontalPadding),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: look.color,
+        gradient: look.gradient,
+        border: look.border,
+        borderRadius: radius,
+        boxShadow: look.shadows,
+      ),
+      child: _isIconOnly
+          ? _buildIconContent(look.foreground)
+          : _buildLabelContent(look.foreground),
+    );
+
+    if (look.blur) {
+      button = ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+          child: button,
+        ),
+      );
+    }
+
+    return Semantics(
+      button: true,
+      enabled: !_isDisabled,
+      label: widget.semanticLabel,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+        opacity: _isDisabled ? 0.38 : 1.0,
         child: GestureDetector(
           onTapDown: _onTapDown,
           onTapUp: _onTapUp,
@@ -132,81 +169,99 @@ class _AppButtonState extends State<AppButton>
                 ),
               );
             },
-            child: CupertinoTheme(
-              data: const CupertinoThemeData(brightness: Brightness.dark),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 90),
-                child: CupertinoLiquidGlass(
-                  key: ValueKey(_ctrl.value > 0.5),
-                  theme: _ctrl.value > 0.5
-                      ? _kButtonThemePressed
-                      : _kButtonTheme,
-                  borderRadius: BorderRadius.circular(999),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: ColoredBox(
-                      color: _kFillColor,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minHeight: 44,
-                          minWidth: _isIconOnly ? 44 : 0,
-                        ),
-                        child: Padding(
-                          padding: _isIconOnly
-                              ? const EdgeInsets.all(10)
-                              : const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                  vertical: 12,
-                                ),
-                          child: _isIconOnly
-                              ? _buildIconContent()
-                              : _buildLabelContent(),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            child: button,
           ),
         ),
       ),
     );
   }
 
-  Widget _buildIconContent() {
+  Widget _buildIconContent(Color color) {
     if (widget.isLoading) {
-      return const CupertinoActivityIndicator(
-        radius: 9,
-        color: AppColors.white,
-      );
+      return CupertinoActivityIndicator(radius: 9, color: color);
     }
-    return Icon(widget.icon, size: 20, color: AppColors.white);
+    return Icon(widget.icon, size: 20, color: color);
   }
 
-  Widget _buildLabelContent() {
+  Widget _buildLabelContent(Color color) {
     return Row(
       mainAxisSize: widget.fullWidth ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (widget.isLoading) ...[
-          const CupertinoActivityIndicator(radius: 9, color: AppColors.white),
-          const SizedBox(width: 10),
+          CupertinoActivityIndicator(radius: 9, color: color),
+          const SizedBox(width: 9),
         ] else if (widget.icon != null) ...[
-          Icon(widget.icon, size: 18, color: AppColors.white),
-          const SizedBox(width: 8),
+          Icon(widget.icon, size: 18, color: color),
+          const SizedBox(width: 9),
         ],
-        Text(
-          widget.label!,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTextStyles.bodyBold(
-            color: AppColors.white,
-          ).copyWith(fontSize: 14),
+        Flexible(
+          child: Text(
+            widget.label!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _textStyle(color),
+          ),
         ),
       ],
     );
   }
+}
+
+// ── Looks ─────────────────────────────────────────────────────────────────
+
+class _ButtonLook {
+  const _ButtonLook({
+    required this.foreground,
+    this.color,
+    this.gradient,
+    this.border,
+    this.shadows = const [],
+    this.blur = false,
+  });
+
+  final Color foreground;
+  final Color? color;
+  final Gradient? gradient;
+  final BoxBorder? border;
+  final List<BoxShadow> shadows;
+  final bool blur;
+}
+
+_ButtonLook _lookFor(BuildContext context, AppButtonStyle style) {
+  final palette = context.palette;
+
+  return switch (style) {
+    AppButtonStyle.gold => const _ButtonLook(
+      foreground: AppColors.onGold,
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [AppColors.goldGradientTop, AppColors.goldGradientBottom],
+      ),
+      shadows: [
+        BoxShadow(
+          color: Color(0x38000000),
+          blurRadius: 18,
+          offset: Offset(0, 6),
+        ),
+      ],
+    ),
+    AppButtonStyle.grey => _ButtonLook(
+      foreground: palette.textPrimary,
+      color: palette.greyButton,
+    ),
+    AppButtonStyle.glass => _ButtonLook(
+      foreground: AppColors.white,
+      color: const Color(0x80181816),
+      border: Border.all(color: const Color(0x24FFFFFF)),
+      blur: true,
+    ),
+    AppButtonStyle.danger => _ButtonLook(
+      foreground: AppColors.danger,
+      color: palette.greyButton,
+    ),
+  };
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────
