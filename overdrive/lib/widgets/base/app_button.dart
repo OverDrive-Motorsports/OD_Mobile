@@ -13,17 +13,9 @@ import 'package:flutter/cupertino.dart';
 
 import '../../core/theme/app_theme.dart';
 
-enum AppButtonStyle {
-  gold,
-  grey,
-  glass,
-  danger,
-}
+enum AppButtonStyle { gold, grey, glass, danger }
 
-enum AppButtonSize {
-  regular,
-  compact,
-}
+enum AppButtonSize { regular, compact }
 
 // ── AppButton ─────────────────────────────────────────────────────────────
 
@@ -61,7 +53,7 @@ class _AppButtonState extends State<AppButton>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
   late final Animation<double> _scale;
-  late final Animation<double> _brightness;
+  late final Animation<double> _dim;
 
   bool get _isDisabled => widget.onPressed == null || widget.isLoading;
   bool get _isIconOnly => widget.label == null;
@@ -71,6 +63,12 @@ class _AppButtonState extends State<AppButton>
       widget.style == AppButtonStyle.glass;
 
   double get _height => _isCompact ? 44 : 52;
+
+  double get _iconSize {
+    if (!_isIconOnly) return _isCompact ? 17 : 19;
+    if (widget.style == AppButtonStyle.glass) return 20;
+    return _isCompact ? 18 : 22;
+  }
 
   double get _horizontalPadding => _isCompact ? 16 : 20;
 
@@ -90,7 +88,7 @@ class _AppButtonState extends State<AppButton>
       curve: const Cubic(0.2, 0.8, 0.2, 1),
     );
     _scale = Tween<double>(begin: 1.0, end: 0.965).animate(curve);
-    _brightness = Tween<double>(begin: 0.0, end: -0.12).animate(curve);
+    _dim = Tween<double>(begin: 0.0, end: 0.12).animate(curve);
   }
 
   @override
@@ -109,7 +107,7 @@ class _AppButtonState extends State<AppButton>
 
   @override
   Widget build(BuildContext context) {
-    final look = _lookFor(context, widget.style);
+    final look = _lookFor(context, widget.style, iconOnly: _isIconOnly);
     final radius = BorderRadius.circular(_height / 2);
 
     Widget button = Container(
@@ -120,7 +118,8 @@ class _AppButtonState extends State<AppButton>
       padding: _isIconOnly
           ? EdgeInsets.zero
           : EdgeInsets.symmetric(horizontal: _horizontalPadding),
-      alignment: Alignment.center,
+      // With a label, an alignment would stretch the button to full width.
+      alignment: _isIconOnly ? Alignment.center : null,
       decoration: BoxDecoration(
         color: look.color,
         gradient: look.gradient,
@@ -133,13 +132,17 @@ class _AppButtonState extends State<AppButton>
           : _buildLabelContent(look.foreground),
     );
 
+    if (look.highlight != null) {
+      button = CustomPaint(
+        foregroundPainter: _TopHighlightPainter(look.highlight!),
+        child: button,
+      );
+    }
+
     if (look.blur) {
       button = ClipRRect(
         borderRadius: radius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-          child: button,
-        ),
+        child: BackdropFilter(filter: _glassFilter, child: button),
       );
     }
 
@@ -161,9 +164,12 @@ class _AppButtonState extends State<AppButton>
             builder: (context, child) {
               return Transform.scale(
                 scale: _scale.value,
-                child: ColorFiltered(
-                  colorFilter: ColorFilter.matrix(
-                    _brightnessMatrix(_brightness.value),
+                // Not a ColorFiltered: its layer would cancel the glass blur.
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    color: AppColors.black.withValues(alpha: _dim.value),
+                    borderRadius: radius,
                   ),
                   child: child,
                 ),
@@ -180,7 +186,7 @@ class _AppButtonState extends State<AppButton>
     if (widget.isLoading) {
       return CupertinoActivityIndicator(radius: 9, color: color);
     }
-    return Icon(widget.icon, size: 20, color: color);
+    return Icon(widget.icon, size: _iconSize, color: color);
   }
 
   Widget _buildLabelContent(Color color) {
@@ -192,7 +198,7 @@ class _AppButtonState extends State<AppButton>
           CupertinoActivityIndicator(radius: 9, color: color),
           const SizedBox(width: 9),
         ] else if (widget.icon != null) ...[
-          Icon(widget.icon, size: 18, color: color),
+          Icon(widget.icon, size: _iconSize, color: color),
           const SizedBox(width: 9),
         ],
         Flexible(
@@ -216,6 +222,7 @@ class _ButtonLook {
     this.color,
     this.gradient,
     this.border,
+    this.highlight,
     this.shadows = const [],
     this.blur = false,
   });
@@ -224,11 +231,16 @@ class _ButtonLook {
   final Color? color;
   final Gradient? gradient;
   final BoxBorder? border;
+  final Color? highlight;
   final List<BoxShadow> shadows;
   final bool blur;
 }
 
-_ButtonLook _lookFor(BuildContext context, AppButtonStyle style) {
+_ButtonLook _lookFor(
+  BuildContext context,
+  AppButtonStyle style, {
+  required bool iconOnly,
+}) {
   final palette = context.palette;
 
   return switch (style) {
@@ -239,6 +251,7 @@ _ButtonLook _lookFor(BuildContext context, AppButtonStyle style) {
         end: Alignment.bottomCenter,
         colors: [AppColors.goldGradientTop, AppColors.goldGradientBottom],
       ),
+      highlight: Color(0x73FFFFFF),
       shadows: [
         BoxShadow(
           color: Color(0x38000000),
@@ -250,6 +263,8 @@ _ButtonLook _lookFor(BuildContext context, AppButtonStyle style) {
     AppButtonStyle.grey => _ButtonLook(
       foreground: palette.textPrimary,
       color: palette.greyButton,
+      highlight: palette.greyButtonHighlight,
+      shadows: palette.greyButtonShadows,
     ),
     AppButtonStyle.glass => _ButtonLook(
       foreground: AppColors.white,
@@ -257,17 +272,53 @@ _ButtonLook _lookFor(BuildContext context, AppButtonStyle style) {
       border: Border.all(color: const Color(0x24FFFFFF)),
       blur: true,
     ),
+    AppButtonStyle.danger when iconOnly => _ButtonLook(
+      foreground: palette.danger,
+      color: AppColors.dangerBackground,
+    ),
     AppButtonStyle.danger => _ButtonLook(
-      foreground: AppColors.danger,
+      foreground: palette.danger,
       color: palette.greyButton,
+      highlight: palette.greyButtonHighlight,
+      shadows: palette.greyButtonShadows,
     ),
   };
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 
-/// Returns a 5×4 color matrix that shifts brightness by [delta] (−1…+1).
-List<double> _brightnessMatrix(double delta) {
-  final v = 1.0 + delta;
-  return [v, 0, 0, 0, 0, 0, v, 0, 0, 0, 0, 0, v, 0, 0, 0, 0, 0, 1, 0];
+// Blur, then 1.5x saturation, as in the design.
+final _glassFilter = ImageFilter.compose(
+  outer: const ColorFilter.matrix([
+    1.3935, -0.3575, -0.036, 0, 0, //
+    -0.1065, 1.1425, -0.036, 0, 0, //
+    -0.1065, -0.3575, 1.464, 0, 0, //
+    0, 0, 0, 1, 0, //
+  ]),
+  inner: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+);
+
+// Thin light line that follows the top edge of the pill.
+class _TopHighlightPainter extends CustomPainter {
+  const _TopHighlightPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pill = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(size.height / 2),
+    );
+    final line = Path.combine(
+      PathOperation.difference,
+      Path()..addRRect(pill),
+      Path()..addRRect(pill.shift(const Offset(0, 1))),
+    );
+    canvas.drawPath(line, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_TopHighlightPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

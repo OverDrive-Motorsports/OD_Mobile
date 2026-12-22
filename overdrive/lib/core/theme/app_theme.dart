@@ -57,7 +57,6 @@ class AppColors {
   static const Color perfWarning = Color(0xFFFF9D0A);
   static const Color perfWorse = Color(0xFFFF4433);
 
-  static const Color danger = Color(0xFFFF5C50);
   static const Color dangerBackground = Color(0x2BFF5C50);
 
   static const Color devBackground = Color(0xFF0B0B0A);
@@ -82,6 +81,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.sheet,
     required this.bar,
     required this.greyButton,
+    required this.greyButtonHighlight,
+    required this.greyButtonShadows,
+    required this.danger,
     required this.textPrimary,
     required this.textSecondary,
     required this.hairline,
@@ -101,6 +103,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color sheet;
   final Color bar;
   final Color greyButton;
+  final Color greyButtonHighlight;
+  final List<BoxShadow> greyButtonShadows;
+  final Color danger;
   final Color textPrimary;
   final Color textSecondary;
   final Color hairline;
@@ -120,6 +125,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     sheet: Color(0xFF1D1D1B),
     bar: Color(0xC72A2A27),
     greyButton: Color(0x1CFFFFFF),
+    greyButtonHighlight: Color(0x1AFFFFFF),
+    greyButtonShadows: [],
+    danger: Color(0xFFFF5647),
     textPrimary: Color(0xFFFFFFFF),
     textSecondary: Color(0xFFA9A9A1),
     hairline: Color(0x12FFFFFF),
@@ -140,6 +148,12 @@ class AppPalette extends ThemeExtension<AppPalette> {
     sheet: Color(0xFFF2F1ED),
     bar: Color(0xCCFFFFFF),
     greyButton: Color(0xFFFFFFFF),
+    greyButtonHighlight: Color(0x00FFFFFF),
+    greyButtonShadows: [
+      BoxShadow(color: Color(0x1F1E1E1C), blurRadius: 2, offset: Offset(0, 1)),
+      BoxShadow(color: Color(0x0F1E1E1C), blurRadius: 14, offset: Offset(0, 4)),
+    ],
+    danger: Color(0xFFD11507),
     textPrimary: Color(0xFF1E1E1C),
     textSecondary: Color(0xFF5E5E57),
     hairline: Color(0x141E1E1C),
@@ -167,6 +181,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? sheet,
     Color? bar,
     Color? greyButton,
+    Color? greyButtonHighlight,
+    List<BoxShadow>? greyButtonShadows,
+    Color? danger,
     Color? textPrimary,
     Color? textSecondary,
     Color? hairline,
@@ -186,6 +203,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
       sheet: sheet ?? this.sheet,
       bar: bar ?? this.bar,
       greyButton: greyButton ?? this.greyButton,
+      greyButtonHighlight: greyButtonHighlight ?? this.greyButtonHighlight,
+      greyButtonShadows: greyButtonShadows ?? this.greyButtonShadows,
+      danger: danger ?? this.danger,
       textPrimary: textPrimary ?? this.textPrimary,
       textSecondary: textSecondary ?? this.textSecondary,
       hairline: hairline ?? this.hairline,
@@ -216,6 +236,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
       sheet: mix(sheet, other.sheet),
       bar: mix(bar, other.bar),
       greyButton: mix(greyButton, other.greyButton),
+      greyButtonHighlight: mix(greyButtonHighlight, other.greyButtonHighlight),
+      greyButtonShadows: BoxShadow.lerpList(
+        greyButtonShadows,
+        other.greyButtonShadows,
+        t,
+      )!,
+      danger: mix(danger, other.danger),
       textPrimary: mix(textPrimary, other.textPrimary),
       textSecondary: mix(textSecondary, other.textSecondary),
       hairline: mix(hairline, other.hairline),
@@ -313,12 +340,8 @@ class AppTextStyles {
       );
 
   // Title inside a card, only when the card needs a name.
-  static TextStyle cardTitle({Color color = AppColors.textPrimary}) =>
-      _baseText.copyWith(
-        fontSize: 19,
-        fontWeight: FontWeight.w700,
-        color: color,
-      );
+  static TextStyle cardTitle({Color color = AppColors.textPrimary}) => _baseText
+      .copyWith(fontSize: 19, fontWeight: FontWeight.w700, color: color);
 
   // Main text of a list row. Bolder when followed so the user finds their car.
   static TextStyle rowTitle({
@@ -369,36 +392,24 @@ class AppTextStyles {
       );
 
   // Text of a large button. Dark by default to read on gold.
-  static TextStyle buttonLabel({Color color = AppColors.onGold}) =>
-      _baseText.copyWith(
-        fontSize: 17,
-        fontWeight: FontWeight.w600,
-        color: color,
-      );
+  static TextStyle buttonLabel({Color color = AppColors.onGold}) => _baseText
+      .copyWith(fontSize: 17, fontWeight: FontWeight.w700, color: color);
 
   // Text of a compact button inside a card, bar or row.
   static TextStyle buttonLabelCompact({Color color = AppColors.textPrimary}) =>
       _baseText.copyWith(
         fontSize: 15.5,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w700,
         color: color,
       );
 
   // Gold link next to a section title, to open the rest of the section.
-  static TextStyle link({Color color = AppColors.goldLink}) =>
-      _baseText.copyWith(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        color: color,
-      );
+  static TextStyle link({Color color = AppColors.goldLink}) => _baseText
+      .copyWith(fontSize: 16, fontWeight: FontWeight.w600, color: color);
 
   // Label under a tab bar icon. Smallest text size of the app.
-  static TextStyle tabLabel({Color color = AppColors.textPrimary}) =>
-      _baseText.copyWith(
-        fontSize: 11,
-        fontWeight: FontWeight.w600,
-        color: color,
-      );
+  static TextStyle tabLabel({Color color = AppColors.textPrimary}) => _baseText
+      .copyWith(fontSize: 11, fontWeight: FontWeight.w600, color: color);
 
   // Code text in debug error panels. Monospace so it never looks like the app.
   static TextStyle devCode({Color color = AppColors.devText}) => TextStyle(
