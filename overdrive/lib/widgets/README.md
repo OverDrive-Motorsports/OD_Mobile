@@ -35,7 +35,7 @@ Design-system primitives shared across every page.
 |------|--------|---------|
 | `app_button.dart` | `AppButton` | Primary, secondary, and danger button variants with press animation |
 | `app_modal.dart` | `AppModal` / `showAppModal` | Bottom-sheet modal with blurred backdrop, title, body, and action buttons |
-| `app_switch.dart` | `AppSwitch` | Liquid-glass toggle switch with spring physics; optionally paired with a label |
+| `app_switch.dart` | `AppSwitch` | On/off switch, gold when on; optionally paired with a label |
 | `app_text_field.dart` | `AppTextField` | Themed text input with label, hint, and inline validation error display |
 | `app_toast.dart` | `AppToast` / `showAppToast` | Auto-dismiss slide-up toast notification; only one visible at a time |
 | `demo_liquid.dart` | `DemoLiquid` | Design-review showcase of all `cupertino_liquid_glass` theme presets |

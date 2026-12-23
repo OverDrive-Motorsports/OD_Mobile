@@ -7,31 +7,22 @@
  ##
  */
 
-import 'package:cupertino_liquid_glass/cupertino_liquid_glass.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import 'error_message.dart';
 
-// ── Glass theme ───────────────────────────────────────────────────────────
+const double _kMinHeight = 54;
+const double _kRadius = 18;
+const double _kPadding = 18;
+const double _kBorderWidth = 1.5;
 
-const _kFieldBorderColor = Color(0x22FFFFFF);
-
-final _kFieldTheme = LiquidGlassThemeData.dark().copyWith(
-  tintOpacity: 0.12,
-  blurSigma: 22.0,
-  noiseOpacity: 0.0,
-  specularOpacity: 0.08,
-  vibrancyIntensity: 0.03,
-  edgeLightColor: _kFieldBorderColor,
-  edgeShadowColor: _kFieldBorderColor,
-);
-
-/// A shared rounded text field with optional icon and error message.
+/// Text field with its [label] always visible above, and an error below.
 class AppTextField extends StatefulWidget {
   const AppTextField({
     required this.placeholder,
+    this.label,
     this.controller,
     this.obscureText = false,
     this.keyboardType = TextInputType.text,
@@ -43,6 +34,7 @@ class AppTextField extends StatefulWidget {
   });
 
   final String placeholder;
+  final String? label;
   final TextEditingController? controller;
   final bool obscureText;
   final TextInputType keyboardType;
@@ -56,8 +48,6 @@ class AppTextField extends StatefulWidget {
 }
 
 class _AppTextFieldState extends State<AppTextField> {
-  static const double _cornerRadius = 20;
-
   TextEditingController? _ownedController;
   late final FocusNode _focusNode;
 
@@ -117,111 +107,108 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   Widget build(BuildContext context) {
-    final hasText = _controller.text.isNotEmpty;
+    final palette = context.palette;
+    final label = widget.label;
     final borderColor = _hasError
-        ? AppColors.red
+        ? palette.danger
         : _focusNode.hasFocus
-        ? AppColors.white.withValues(alpha: 0.22)
-        : Colors.transparent;
+        ? AppColors.goldFocus
+        : palette.surface2;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        CupertinoTheme(
-          data: const CupertinoThemeData(brightness: Brightness.dark),
-          child: CupertinoLiquidGlass(
-            theme: _kFieldTheme,
-            borderRadius: BorderRadius.circular(_cornerRadius),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(_cornerRadius),
-              child: Stack(
-                children: [
-                  CupertinoTextField(
-                    controller: _controller,
-                    focusNode: _focusNode,
-                    obscureText: widget.obscureText,
-                    keyboardType: widget.keyboardType,
-                    cursorColor: AppColors.gold,
-                    style: AppTextStyles.body().copyWith(
-                      fontSize: 15,
-                      color: AppColors.textPrimary,
-                    ),
-                    placeholder: widget.placeholder,
-                    placeholderStyle: AppTextStyles.body(
-                      color: AppColors.white.withValues(alpha: 0.38),
-                    ).copyWith(fontSize: 15),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 13,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.all(
-                        Radius.circular(_cornerRadius),
-                      ),
-                    ),
-                    prefix: widget.leadingIcon == null
-                        ? null
-                        : Padding(
-                            padding: const EdgeInsets.only(left: 14),
-                            child: Icon(
-                              widget.leadingIcon,
-                              size: 18,
-                              color: AppColors.white.withValues(alpha: 0.60),
-                            ),
-                          ),
-                    suffix: widget.onClear != null && hasText
-                        ? Padding(
-                            padding: const EdgeInsets.only(right: 10),
-                            child: GestureDetector(
-                              onTap: _handleClear,
-                              child: Container(
-                                width: 22,
-                                height: 22,
-                                decoration: BoxDecoration(
-                                  color: AppColors.white.withValues(
-                                    alpha: 0.12,
-                                  ),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.close_rounded,
-                                  size: 14,
-                                  color: AppColors.white,
-                                ),
-                              ),
-                            ),
-                          )
-                        : null,
-                    onChanged: widget.onChanged,
+        if (label != null) ...[
+          // Read by VoiceOver as the name of the field instead.
+          ExcludeSemantics(
+            child: Text(
+              label,
+              style: AppTextStyles.bodyBold(color: palette.textPrimary)
+                  .copyWith(
+                    fontFamily: 'Helvetica Neue',
+                    letterSpacing: 0,
+                    fontWeight: FontWeight.w700,
                   ),
-
-                  // ── Focus / error border overlay ─────────────────────────
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        curve: Curves.easeOut,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(_cornerRadius),
-                          border: Border.all(
-                            color: borderColor,
-                            width: _hasError ? 1.4 : 1.0,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
             ),
           ),
-        ),
-        if (_hasError) ...[
           const SizedBox(height: 8),
-          ErrorMessage(message: widget.errorMessage!),
         ],
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          constraints: const BoxConstraints(minHeight: _kMinHeight),
+          decoration: BoxDecoration(
+            color: palette.surface2,
+            borderRadius: BorderRadius.circular(_kRadius),
+          ),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(_kRadius),
+            border: Border.all(color: borderColor, width: _kBorderWidth),
+          ),
+          child: Semantics(label: label, child: _buildInput(palette)),
+        ),
+        if (_hasError)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(_kPadding, 10, _kPadding, 0),
+            child: ErrorMessage(message: widget.errorMessage!),
+          ),
       ],
+    );
+  }
+
+  Widget _buildInput(AppPalette palette) {
+    final textStyle = AppTextStyles.body().copyWith(
+      fontSize: 17,
+      fontFamily: 'Helvetica Neue',
+      letterSpacing: 0,
+    );
+    final leadingIcon = widget.leadingIcon;
+    final showClear = widget.onClear != null && _controller.text.isNotEmpty;
+
+    return CupertinoTextField(
+      controller: _controller,
+      focusNode: _focusNode,
+      obscureText: widget.obscureText,
+      keyboardType: widget.keyboardType,
+      keyboardAppearance: Theme.of(context).brightness,
+      cursorColor: palette.goldText,
+      style: textStyle.copyWith(color: palette.textPrimary),
+      placeholder: widget.placeholder,
+      placeholderStyle: textStyle.copyWith(color: palette.textSecondary),
+      padding: EdgeInsets.fromLTRB(
+        leadingIcon == null ? _kPadding : 10,
+        14,
+        showClear ? 0 : _kPadding,
+        14,
+      ),
+      decoration: null,
+      prefix: leadingIcon == null
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(left: _kPadding),
+              child: Icon(leadingIcon, size: 20, color: palette.textSecondary),
+            ),
+      suffix: showClear ? _buildClearButton(palette) : null,
+      onChanged: widget.onChanged,
+    );
+  }
+
+  Widget _buildClearButton(AppPalette palette) {
+    return Semantics(
+      button: true,
+      label: MaterialLocalizations.of(context).clearButtonTooltip,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _handleClear,
+        child: SizedBox.square(
+          dimension: 44,
+          child: Icon(
+            Icons.close_rounded,
+            size: 18,
+            color: palette.textSecondary,
+          ),
+        ),
+      ),
     );
   }
 }

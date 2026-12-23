@@ -66,27 +66,28 @@ class _InlineErrorMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 1),
-          child: Icon(
-            Icons.warning_amber_rounded,
-            size: 14,
-            color: AppColors.red.withValues(alpha: 0.90),
+    final color = context.palette.danger;
+
+    return Semantics(
+      liveRegion: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.error_outline_rounded, size: 18, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: AppTextStyles.bodyBold(color: color).copyWith(
+                fontFamily: 'Helvetica Neue',
+                letterSpacing: 0,
+                fontWeight: FontWeight.w700,
+                height: 1.3,
+              ),
+            ),
           ),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            message,
-            style: AppTextStyles.caption(
-              color: AppColors.red.withValues(alpha: 0.90),
-            ).copyWith(fontSize: 12, height: 1.3),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
